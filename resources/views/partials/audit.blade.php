@@ -1,11 +1,6 @@
 <section class="ws-page" aria-label="Audit aktivitas">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Audit Aktivitas</span>
-            </div>
             <h1>Log Audit Aktivitas</h1>
             <p class="muted">Riwayat aktivitas workspace, termasuk perubahan perangkat, reboot ONU, Tag, dan Staf. Waktu dalam WIB.</p>
         </div>
@@ -21,10 +16,13 @@
 
     <div class="panel ws-filter-card">
         <div class="audit-filters" style="margin:0">
-            <label class="modal-search power-search">
-                <i data-lucide="search"></i>
-                <input x-model="auditQuery" @input.debounce.350ms="loadAudit()" placeholder="Cari aktor, aksi, atau target..." aria-label="Cari audit">
-            </label>
+            <div class="compact-field">
+                <span>Pencarian</span>
+                <label class="modal-search power-search">
+                    <i data-lucide="search"></i>
+                    <input x-model="auditQuery" @input.debounce.350ms="loadAudit()" placeholder="Cari aktor, aksi, atau target..." aria-label="Cari audit">
+                </label>
+            </div>
             <label class="compact-field">Aksi
                 <select x-model="auditAction" @change="loadAudit()" aria-label="Filter aksi audit">
                     <option value="">Semua aksi</option>

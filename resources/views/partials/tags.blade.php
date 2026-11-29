@@ -1,11 +1,6 @@
 <section class="ws-page" aria-label="Tags pelanggan">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Tags Pelanggan</span>
-            </div>
             <h1>Tag Pelanggan</h1>
             <p class="muted">Tandai ONU secara manual dengan tag (misal: VIP, Prioritas, Komplain) untuk mempermudah filter di pencarian dan tabel ONU.</p>
         </div>
@@ -18,8 +13,7 @@
         <form class="panel ws-card form-stack" @submit.prevent="saveTag()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge" x-text="tagForm.id ? 'Edit Tag' : 'Tag Baru'"></span>
-                    <h3 x-text="tagForm.id?'Edit tag':'Tambah tag'"></h3>
+                    <h3 x-text="tagForm.id?'Edit Tag':'Tambah Tag Baru'"></h3>
                     <p class="muted small">Pilih warna identitas agar mudah dibedakan pada daftar ONU.</p>
                 </div>
             </div>

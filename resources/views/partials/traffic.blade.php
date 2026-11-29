@@ -26,6 +26,5 @@
         <p class="traffic-tooltip" x-show="trafficData?.points.length"><span x-text="trafficPoint().recorded_at?dateTime(trafficPoint().recorded_at):''"></span> &middot; Download <span x-text="trafficUnit(trafficPoint().rx_bps)"></span> &middot; Upload <span x-text="trafficUnit(trafficPoint().tx_bps)"></span></p>
         <div class="traffic-volume" x-show="trafficData?.volume_supported!==false"><template x-for="direction in ['rx','tx']" :key="direction"><p><span x-text="direction==='rx'?'Volume download':'Volume upload'"></span><strong x-text="trafficUnit(trafficData?.statistics[direction].volume_bytes,true)"></strong><small x-text="'Durasi terukur '+Math.round((trafficData?.statistics[direction].covered_seconds||0)/60)+' menit'"></small></p></template></div>
         <p class="small muted" x-show="trafficData?.volume_supported===false" x-text="trafficData?.volume_note||'Perangkat ini menampilkan laju traffic real-time (bps).'"></p>
-        <p class="small muted" x-show="trafficData?.volume_supported!==false">Volume dihitung berdasarkan interval sampel yang terukur. Ekspor CSV menyediakan data sesuai rentang waktu yang dipilih.</p>
     </div>
 </dialog>

@@ -1,24 +1,8 @@
 <section class="ws-page" aria-label="Notifikasi WhatsApp dan Telegram">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span x-text="notificationTab==='telegram' ? 'Notifikasi Telegram' : 'Notifikasi WhatsApp'"></span>
-            </div>
             <h1><span x-text="notificationTab==='telegram' ? 'Notifikasi Telegram' : 'Notifikasi WhatsApp'"></span></h1>
             <p class="muted">Atur gateway WhatsApp / Telegram utama serta alert otomatis status ONU di OLT (LOS, mati listrik, redaman buruk, atau kembali online).</p>
-        </div>
-        <div class="power-page-actions">
-            <span class="status-badge" :class="(notificationTab==='telegram' ? notificationForm.telegram_enabled : notificationForm.whatsapp_enabled) ? 'online' : 'offline'">
-                <span class="dot" :class="(notificationTab==='telegram' ? notificationForm.telegram_enabled : notificationForm.whatsapp_enabled) ? 'green' : 'gray'"></span>
-                <span x-text="(notificationTab==='telegram' ? (notificationForm.telegram_enabled ? 'Telegram Aktif' : 'Telegram Nonaktif') : (notificationForm.whatsapp_enabled ? 'WhatsApp Aktif' : 'WhatsApp Nonaktif'))"></span>
-            </span>
-            <button type="button" class="btn secondary" x-show="db.permissions.operate" :disabled="busy" @click="testNotification(notificationTab)">
-                <i data-lucide="message-circle" x-show="notificationTab!=='telegram'"></i>
-                <i data-lucide="send" x-show="notificationTab==='telegram'"></i>
-                <span x-text="notificationTab==='telegram' ? 'Kirim Tes Telegram' : 'Kirim Tes WhatsApp'"></span>
-            </button>
         </div>
     </div>
 
@@ -50,7 +34,6 @@
         <div class="panel ws-card form-stack" x-show="notificationTab==='whatsapp'">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Gateway WhatsApp</span>
                     <h3>Koneksi WhatsApp (Baileys / Webhook)</h3>
                     <p class="muted small">Terhubung ke REST API Baileys lokal, LibreNMS WA Gateway, Fonnte, atau Wablas.</p>
                 </div>
@@ -88,18 +71,15 @@
                 </label>
             </div>
 
-            <div class="notice" style="margin-bottom:0">
-                <div>
-                    <strong>Kompatibilitas Node.js Baileys (Windows &amp; Ubuntu Linux)</strong>
-                    <p class="muted small">Payload JSON dikirim otomatis dengan field <code>number</code>, <code>phone</code>, <code>to</code>, <code>jid</code>, <code>chatId</code>, <code>message</code>, <code>text</code>, dan <code>sessionId</code> sehingga langsung kompatibel dengan REST API maupun service gateway Baileys bawaan.</p>
-                </div>
-            </div>
+            <details class="power-preview-details">
+                <summary class="small">Detail Kompatibilitas Payload Node.js Baileys (Windows &amp; Ubuntu Linux)</summary>
+                <p class="muted small" style="margin-top:8px">Payload JSON dikirim otomatis dengan field <code>number</code>, <code>phone</code>, <code>to</code>, <code>jid</code>, <code>chatId</code>, <code>message</code>, <code>text</code>, dan <code>sessionId</code> sehingga langsung kompatibel dengan REST API maupun service gateway Baileys bawaan.</p>
+            </details>
         </div>
 
         <div class="panel ws-card form-stack" x-show="notificationTab==='telegram'">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Bot Telegram</span>
                     <h3>Koneksi Bot Telegram</h3>
                     <p class="muted small">Kirim alert langsung ke personal chat, grup NOC, maupun Supergroup bertopik (Thread ID).</p>
                 </div>
@@ -128,7 +108,6 @@
         <div class="panel ws-card form-stack">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Aturan Alert</span>
                     <h3>Kondisi Trigger Notifikasi (WhatsApp &amp; Telegram)</h3>
                     <p class="muted small">Berlaku untuk alert status ONU dari polling OLT pada channel WhatsApp &amp; Telegram yang aktif (terpisah dari alert Monitoring ONU).</p>
                 </div>
@@ -164,10 +143,10 @@
             </div>
 
             <div class="modal-actions" x-show="db.permissions.operate" style="margin-top:6px">
-                <button type="button" class="btn secondary" :disabled="busy" @click="testNotification('whatsapp')">
+                <button type="button" class="btn secondary" x-show="notificationTab==='whatsapp'" :disabled="busy" @click="testNotification('whatsapp')">
                     <i data-lucide="message-circle"></i><span>Kirim Tes WhatsApp</span>
                 </button>
-                <button type="button" class="btn secondary" :disabled="busy" @click="testNotification('telegram')">
+                <button type="button" class="btn secondary" x-show="notificationTab==='telegram'" :disabled="busy" @click="testNotification('telegram')">
                     <i data-lucide="send"></i><span>Kirim Tes Telegram</span>
                 </button>
                 <button type="submit" class="btn primary" :disabled="busy" x-text="busy?'Menyimpan…':'Simpan Pengaturan Notifikasi'"></button>

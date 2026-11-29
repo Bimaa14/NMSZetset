@@ -4,7 +4,6 @@
 <main class="login-shell">
     <div class="login-card">
         <div class="brand-mark">@include('partials.lumina-logo')</div>
-        <p class="eyebrow">OPTICAL NETWORK SYSTEM</p>
         <h1>LUMINA NMS</h1>
         <p class="muted">Masuk untuk mengelola jaringan Anda.</p>
         @if($errors->any()) <div class="notice danger" role="alert">{{ $errors->first() }}</div> @endif

@@ -1,11 +1,6 @@
 <section class="ws-page" aria-label="Profil Anda">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Profil Anda</span>
-            </div>
             <h1>Profil &amp; Keamanan Akun</h1>
             <p class="muted">Perbarui nama tampilan, username login, dan password akses workspace Anda.</p>
         </div>
@@ -22,20 +17,13 @@
                 </div>
             </div>
             <dl class="detail-list" style="margin-top:16px">
-                <div><dt>Workspace</dt><dd x-text="db.tenant.name"></dd></div>
-                <div><dt>Role Akses</dt><dd x-text="roleLabel"></dd></div>
-                <div><dt>Paket</dt><dd x-text="(db.tenant.plan_type || '—').replace(/^./, c => c.toUpperCase())"></dd></div>
+                <div><dt>Paket Workspace</dt><dd x-text="(db.tenant.plan_type || '—').replace(/^./, c => c.toUpperCase())"></dd></div>
             </dl>
-            <div class="notice" style="margin:16px 0 0">
-                <i data-lucide="lock-keyhole"></i>
-                <span>Masukkan password saat ini untuk memverifikasi setiap perubahan profil atau penggantian password.</span>
-            </div>
         </aside>
 
         <form class="panel ws-card form-stack" @submit.prevent="saveProfile()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Akun</span>
                     <h3>Informasi &amp; Password</h3>
                     <p class="muted small">Username dipakai untuk masuk ke dashboard LUMINA NMS.</p>
                 </div>

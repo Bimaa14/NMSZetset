@@ -1,7 +1,7 @@
 <template x-if="['onus','degradation'].includes(modal)">
     <div class="onu-workspace">
         <div class="onu-fleet-overview">
-            <div class="onu-fleet-intro"><span class="onu-fleet-icon"><i data-lucide="network"></i></span><div><span class="eyebrow">RINGKASAN KONEKSI</span><h3>Status Koneksi ONU</h3><p>Ringkasan status ONU sesuai OLT, port PON, dan filter aktif.</p></div></div>
+            <div class="onu-fleet-intro"><span class="onu-fleet-icon"><i data-lucide="network"></i></span><div><h3>Status Koneksi ONU</h3></div></div>
             <div class="onu-health-track"><div><span>ONU online</span><strong x-text="onuScopeSummary.percent+'%'"></strong></div><span class="onu-health-rail"><span :style="'width:'+onuScopeSummary.percent+'%'"></span></span></div>
             <div class="onu-fleet-metrics">
                 <div><span>Total ONU</span><strong x-text="onuScopeSummary.total"></strong><small>Perangkat terdaftar</small></div>
@@ -10,7 +10,7 @@
                 <div class="is-attention"><span>Redaman Perlu Perhatian</span><strong x-text="onuScopeSummary.weak"></strong><small x-text="'RX ≤ '+db.threshold+' dBm'"></small></div>
             </div>
         </div>
-        <div class="onu-directory-heading"><div><h3>Direktori ONU</h3><p>Cari pelanggan, periksa redaman sinyal, dan kelola koneksi.</p></div><span class="onu-directory-count" x-text="(db.compact?directory.total:modalOnus.length)+' hasil'"></span></div>
+        <div class="onu-directory-heading"><div><h3>Direktori ONU</h3></div><span class="onu-directory-count" aria-live="polite" x-text="(db.compact?directory.total:modalOnus.length)+' hasil'"></span></div>
         <p class="muted" x-show="modal==='degradation'">Menampilkan ONU dengan penurunan redaman RX minimal 3 dB dibanding rata-rata 24 jam terakhir (minimal 3 sampel baseline; pembacaan lebih lama dari 15 menit dikecualikan). Dihitung <span x-text="db.optical_calculated_at || '—'"></span>.</p>
         <div class="notice" x-show="modal==='onus' && selected?.connection_mode!=='real' && db.demo"><i data-lucide="info"></i>Mode Simulasi lokal. Simulasi reboot berjalan sekitar 8 detik dan status diperbarui otomatis.</div>
         @include('partials.skeleton',['show'=>'directoryBusy&&!directory.data.length'])
@@ -21,7 +21,7 @@
             <label class="compact-field" x-show="(db.customer_groups || []).length">Grup<select x-model="onuGroup" aria-label="Filter grup pelanggan"><option value="all">Semua grup</option><template x-for="g in db.customer_groups || []" :key="g.id"><option :value="String(g.id)" x-text="g.name"></option></template><option value="ungrouped">Tanpa grup</option></select></label>
             <label class="compact-field">Status ONU<select x-model="onuStatus" aria-label="Filter status ONU"><option value="all">Semua status</option><option value="nonworking">Semua yang tidak online (Offline / Gangguan)</option><option value="working">Online (Working)</option><option value="los">LOS (Putus Sinyal)</option><option value="dying-gasp">Dying Gasp (Listrik Mati)</option><option value="offline">Offline</option><option value="poweroff">Power Off</option><option value="sync-mib">Sync MIB (Sinkronisasi)</option><option value="logging">Logging (Proses Koneksi)</option><option value="auth">Auth (Otentikasi)</option><option value="restorefail">Restore Fail (Gagal Pulih)</option><option value="rebooting">Rebooting (Sedang Restart)</option></select></label>
         </div>
-        <div class="module-toolbar onu-directory-tools"><div class="onu-quick-filters" role="group" aria-label="Status cepat"><button @click="onuStatus='all'" :aria-pressed="onuStatus==='all'">Semua</button><button @click="onuStatus='working'" :aria-pressed="onuStatus==='working'"><span class="dot green"></span>Online</button><button x-show="!isYotc(selected)" @click="onuStatus='los'" :aria-pressed="onuStatus==='los'"><span class="dot red"></span>LOS</button></div><button class="btn secondary" @click="columnsOpen=!columnsOpen" :aria-expanded="columnsOpen"><i data-lucide="columns-3"></i>Kolom</button><button class="btn secondary" @click="exportOnus()"><i data-lucide="download"></i>Ekspor CSV</button><label>Baris/hal.<select x-model.number="onuPageSize"><option :value="25">25</option><option :value="50">50</option></select></label></div>
+        <div class="module-toolbar onu-directory-tools"><div class="onu-quick-filters" role="group" aria-label="Status cepat"><button @click="onuStatus='all'" :aria-pressed="onuStatus==='all'">Semua</button><button @click="onuStatus='working'" :aria-pressed="onuStatus==='working'"><span class="dot green"></span>Online</button><button x-show="!isYotc(selected)" @click="onuStatus='los'" :aria-pressed="onuStatus==='los'"><span class="dot red"></span>LOS</button></div><button class="btn secondary" @click="columnsOpen=!columnsOpen" :aria-expanded="columnsOpen"><i data-lucide="columns-3"></i>Kolom</button><button class="btn secondary" @click="exportOnus()"><i data-lucide="download"></i>Ekspor CSV</button><label class="onu-page-size-field">Baris/hal.<select x-model.number="onuPageSize"><option :value="25">25</option><option :value="50">50</option></select></label></div>
         <div class="inline-editor tag-checkboxes" x-show="columnsOpen"><template x-for="column in [{key:'status',name:'Status'},{key:'rx',name:'Redaman RX (dBm)'},{key:'last_online',name:'Terakhir online'},{key:'serial',name:'Serial Number (SN)'},{key:'traffic',name:'Traffic'},{key:'description',name:'Deskripsi'},{key:'pppoe',name:'PPPoE'},{key:'vlan',name:'VLAN'},{key:'tags',name:'Tag'}]" :key="column.key"><label x-show="column.key!=='traffic'||onuTrafficAvailable()"><input type="checkbox" :checked="columnVisible(column.key)" @change="toggleColumn(column.key)"><span x-text="column.name"></span></label></template></div>
         <div class="signal-legend"><span class="green-text"><span class="dot green"></span>Normal (&ge; -25 dBm)</span><span class="amber-text"><span class="dot amber"></span>Waspada (-25 s/d <span x-text="db.threshold"></span> dBm)</span><span class="red-text"><span class="dot red"></span>Buruk (&le; <span x-text="db.threshold"></span> dBm)</span></div>
         <template x-if="tagOnu">
@@ -32,7 +32,7 @@
                 <div class="modal-actions"><button type="button" class="btn secondary" @click="tagOnu=null" :disabled="busy">Batal</button><button class="btn primary" :disabled="busy">Simpan Tag ONU</button></div>
             </form>
         </template>
-        <p class="small muted" aria-live="polite"><span x-text="(db.compact?directory.total:modalOnus.length)"></span> ONU ditemukan</p>
+
         <div class="table-scroll operational-table onu-reference-table" tabindex="0" role="region" aria-label="Tabel ONU, gulir untuk melihat seluruh kolom"><table><thead><tr>
             <th scope="col" :aria-sort="onuSortState('name')"><button class="table-sort" @click="sortOnus('name')">Nama <span aria-hidden="true" x-text="onuSortIcon('name')"></span></button></th>
             <th x-show="!selected">OLT</th>

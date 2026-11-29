@@ -1,32 +1,18 @@
 <section class="power-page" aria-label="Monitoring ONU">
     <div class="page-heading power-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
+            <div class="breadcrumb" x-show="selectedPowerGroup">
+                <button type="button" class="power-crumb-link" @click="closePowerGroup()">Monitoring ONU</button>
                 <i data-lucide="chevron-right"></i>
-                <template x-if="selectedPowerGroup">
-                    <button type="button" class="power-crumb-link" @click="closePowerGroup()">Monitoring ONU</button>
-                </template>
-                <template x-if="!selectedPowerGroup">
-                    <span>Monitoring ONU</span>
-                </template>
-                <template x-if="selectedPowerGroup">
-                    <i data-lucide="chevron-right"></i>
-                </template>
-                <template x-if="selectedPowerGroup">
-                    <span x-text="activePowerGroupLabel()"></span>
-                </template>
+                <span x-text="activePowerGroupLabel()"></span>
             </div>
             <h1>Monitoring ONU</h1>
-            <p class="muted">Pemantauan IP target &amp; status aktif ONU per kategori (contoh: Listrik, Backbone, VIP) dengan cek Ping otomatis tiap menit dan verifikasi status ke OLT.</p>
+            <p class="muted">Pemantauan IP target &amp; status aktif ONU per kategori dengan cek Ping otomatis dan verifikasi status ke OLT.</p>
         </div>
         <div class="power-page-actions" x-show="db.permissions.operate">
             <button type="button" class="btn secondary" :disabled="powerChecking" @click="checkAllPower()">
                 <i data-lucide="refresh-cw" :class="{'spinning':powerChecking}"></i>
                 <span x-text="powerChecking ? 'Mengecek Ping…' : 'Cek Ping Sekarang'"></span>
-            </button>
-            <button type="button" class="btn secondary" @click="newPowerGroup()">
-                <i data-lucide="plus"></i><span>Tambah Kategori</span>
             </button>
             <button type="button" class="btn primary" @click="newPowerMonitor()">
                 <i data-lucide="plus"></i><span>Tambah Target</span>
@@ -86,10 +72,6 @@
                 <span>Riwayat Alert</span>
                 <span class="count-pill" x-text="(powerData.logs || []).length"></span>
             </button>
-        </div>
-        <div class="power-live-meta small muted">
-            <span class="dot green"></span>
-            <span>Cek otomatis tiap 1 menit · Jika Ping RTO, status ONU diverifikasi ke OLT</span>
         </div>
     </div>
 
@@ -369,7 +351,6 @@
         <form class="panel power-settings-card form-stack" x-show="db.permissions.operate" @submit.prevent="savePowerSettings()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Notifikasi Monitoring ONU</span>
                     <h3>Tujuan Alert Monitoring ONU (WA &amp; Telegram)</h3>
                     <p class="muted small">Kosongkan kolom tujuan jika ingin mengikuti tujuan default dari menu WhatsApp / Telegram utama. Prioritas tujuan: Target → Kategori → Pengaturan ini → Default Utama.</p>
                 </div>
@@ -426,16 +407,19 @@
                     </label>
                 </div>
 
-                <div class="form-grid power-preview-grid">
-                    <div>
-                        <span class="muted small">Contoh Pesan Gangguan (DOWN)</span>
-                        <pre class="power-preview-bubble mono" x-text="previewPowerTemplate(powerSettingsForm.power_down_template, 'down', 'Listrik')"></pre>
+                <details class="power-preview-details">
+                    <summary class="small">Lihat Contoh Hasil Pesan WhatsApp / Telegram</summary>
+                    <div class="form-grid power-preview-grid">
+                        <div>
+                            <span class="muted small">Contoh Pesan Gangguan (DOWN)</span>
+                            <pre class="power-preview-bubble mono" x-text="previewPowerTemplate(powerSettingsForm.power_down_template, 'down', 'Listrik')"></pre>
+                        </div>
+                        <div>
+                            <span class="muted small">Contoh Pesan Pulih (UP)</span>
+                            <pre class="power-preview-bubble mono" x-text="previewPowerTemplate(powerSettingsForm.power_up_template, 'up', 'Listrik')"></pre>
+                        </div>
                     </div>
-                    <div>
-                        <span class="muted small">Contoh Pesan Pulih (UP)</span>
-                        <pre class="power-preview-bubble mono" x-text="previewPowerTemplate(powerSettingsForm.power_up_template, 'up', 'Listrik')"></pre>
-                    </div>
-                </div>
+                </details>
             </div>
 
             <div class="modal-actions" style="margin-top:4px;align-items:center">

@@ -1,17 +1,12 @@
 <section class="ws-page" aria-label="Staff workspace">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Staff Workspace</span>
-            </div>
-            <h1>Staff &amp; Hak Akses</h1>
+            <h1>Staf &amp; Hak Akses</h1>
             <p class="muted">Kelola akun dan role anggota workspace sesuai tanggung jawab operasional tim.</p>
         </div>
         <div class="power-page-actions">
             <button type="button" class="btn primary" @click="editStaff()" :disabled="busy">
-                <i data-lucide="plus"></i><span>Tambah Staff</span>
+                <i data-lucide="plus"></i><span>Tambah Staf</span>
             </button>
         </div>
     </div>
@@ -27,13 +22,12 @@
         <form class="panel ws-card power-editor-card form-stack" @submit.prevent="saveStaff()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge" x-text="staffForm.id ? 'Edit Akun' : 'Staff Baru'"></span>
-                    <h3 x-text="staffForm.id?'Edit Staff':'Tambah Staff'"></h3>
+                    <h3 x-text="staffForm.id?'Edit Akun Staf':'Tambah Staf Baru'"></h3>
                 </div>
                 <button type="button" class="icon-button" @click="staffForm=null" aria-label="Tutup form"><i data-lucide="x"></i></button>
             </div>
             <div class="form-grid">
-                <label for="staff-name">Nama staff
+                <label for="staff-name">Nama staf
                     <input id="staff-name" x-model="staffForm.name" required maxlength="80" :aria-invalid="!!fieldError('name')" aria-describedby="staff-name-error">
                     <small class="field-error" id="staff-name-error" x-show="fieldError('name')" x-text="fieldError('name')"></small>
                 </label>
@@ -41,7 +35,7 @@
                     <input id="staff-username" type="text" x-model="staffForm.username" required minlength="2" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: aditya_noc" :aria-invalid="!!fieldError('username')" aria-describedby="staff-username-error">
                     <small class="field-error" id="staff-username-error" x-show="fieldError('username')" x-text="fieldError('username')"></small>
                 </label>
-                <label for="staff-role">Role staff
+                <label for="staff-role">Role staf
                     <select id="staff-role" aria-label="Role staff" x-model="staffForm.role">
                         <option value="noc">NOC</option>
                         <option value="cs">CS</option>

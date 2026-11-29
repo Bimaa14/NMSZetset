@@ -94,8 +94,7 @@
     .device-icon svg,
     .btn > svg,
     .nav-item > svg,
-    .detail-link > svg,
-    .mini-port-led {
+    .detail-link > svg {
         transition: transform 180ms var(--motion-ease), translate 180ms var(--motion-ease);
     }
 
@@ -129,12 +128,6 @@
         .olt-card:hover,
         .group-card:hover {
             transform: translateY(-1.5px);
-            box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.22);
-        }
-        :root[data-theme=light] button.equipment-stat:hover,
-        :root[data-theme=light] .olt-card:hover,
-        :root[data-theme=light] .group-card:hover {
-            box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.14);
         }
         .degradation-bar:hover,
         .power-overview-bar:hover {
@@ -190,10 +183,4 @@
     animation-play-state: paused;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-        scroll-behavior: auto !important;
-    }
-}
+

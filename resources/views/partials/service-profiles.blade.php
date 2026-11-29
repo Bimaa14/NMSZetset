@@ -1,11 +1,6 @@
 <section class="ws-page" aria-label="Profil layanan">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Profil Layanan</span>
-            </div>
             <h1>Profil Layanan OLT</h1>
             <p class="muted">Atur template profil layanan (tipe ONU, bandwidth, VLAN, dan WAN profile) sesuai konfigurasi yang tersedia di OLT sebelum aktivasi pelanggan.</p>
         </div>
@@ -20,8 +15,7 @@
         <form class="panel ws-card power-editor-card form-stack" @submit.prevent="saveServiceProfile()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge" x-text="serviceProfileForm.id ? 'Edit Profil' : 'Profil Baru'"></span>
-                    <h3 x-text="serviceProfileForm.id ? serviceProfileForm.name : 'Tambah Profil Layanan'"></h3>
+                    <h3 x-text="serviceProfileForm.id ? 'Edit Profil: ' + serviceProfileForm.name : 'Tambah Profil Layanan'"></h3>
                 </div>
                 <button type="button" class="icon-button" @click="serviceProfileForm=null" aria-label="Tutup form"><i data-lucide="x"></i></button>
             </div>

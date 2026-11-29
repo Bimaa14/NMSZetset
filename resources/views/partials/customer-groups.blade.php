@@ -1,11 +1,6 @@
 <section class="ws-page" aria-label="Grup Pelanggan">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Grup Pelanggan</span>
-            </div>
             <h1>Grup Pelanggan</h1>
             <p class="muted">Pengelompokan pelanggan otomatis berdasarkan nomor VLAN OLT atau kata kunci nama ONU (contoh: Paket Bisnis VLAN 100, Corporate berdasarkan nama ONU).</p>
         </div>
@@ -58,7 +53,7 @@
     <div class="notice" x-show="(customerGroupData.summary.total_onus ?? 0) > 0 && (customerGroupData.summary.with_vlan_onus ?? 0) === 0" style="margin-bottom:0">
         <div>
             <strong>Data VLAN ONU belum terisi dari OLT.</strong>
-            <p class="muted small">Klik <strong>Sinkronkan VLAN dari OLT</strong> di pojok kanan atas untuk menarik VLAN seluruh ONU secara otomatis dari konfigurasi OLT.</p>
+            <p class="muted small">Tarik VLAN seluruh ONU secara otomatis dari konfigurasi OLT.</p>
         </div>
         <button type="button" class="btn secondary" style="margin-left:auto" x-show="db.permissions.operate" :disabled="groupSyncing" @click="syncGroupVlans()">Sinkronkan VLAN Sekarang</button>
     </div>
@@ -122,9 +117,6 @@
                     </div>
                 </div>
             </div>
-            <div class="group-vlan-pills">
-                <span class="power-group-pill mono">Di luar aturan grup</span>
-            </div>
             <div class="group-metrics">
                 <div>
                     <span class="muted small">Total ONU</span>
@@ -148,8 +140,6 @@
             </button>
             <div class="vlan-chips-tools">
                 <input x-show="vlanChipsOpen" x-model="vlanChipSearch" type="search" class="vlan-chip-search mono" placeholder="Cari nomor VLAN..." aria-label="Cari nomor VLAN">
-                <button type="button" class="text-button" x-show="selectedGroupFilter !== 'all'" @click="selectCustomerGroup('all')">Tampilkan Semua ONU</button>
-                <button type="button" class="btn secondary vlan-toggle-btn" @click="vlanChipsOpen = !vlanChipsOpen" x-text="vlanChipsOpen ? 'Sembunyikan VLAN' : 'Tampilkan VLAN'"></button>
             </div>
         </div>
         <div class="vlan-chips-body" x-show="vlanChipsOpen" x-cloak>

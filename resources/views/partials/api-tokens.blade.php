@@ -1,13 +1,8 @@
 <section class="ws-page" aria-label="Open API">
     <div class="page-heading ws-page-heading">
         <div>
-            <div class="breadcrumb">
-                <button type="button" class="power-crumb-link" @click="showPage('dashboard')">Workspace</button>
-                <i data-lucide="chevron-right"></i>
-                <span>Open API</span>
-            </div>
             <h1>Open API &amp; Token Akses</h1>
-            <p class="muted">Token akses workspace untuk integrasi Bot WhatsApp, sistem billing, dan aplikasi eksternal. Token lengkap hanya ditampilkan satu kali saat dibuat.</p>
+            <p class="muted">Token akses workspace untuk integrasi Bot WhatsApp, sistem billing, dan aplikasi eksternal.</p>
         </div>
         <div class="power-page-actions">
             <a class="btn secondary" :href="apiInfo.documentation_url" target="_blank" rel="noopener">
@@ -20,7 +15,6 @@
         <div class="panel ws-card form-stack">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Endpoint</span>
                     <h3>API Base URL</h3>
                     <p class="muted small">Gunakan header <code>Authorization: Bearer &lt;token&gt;</code> pada setiap permintaan API.</p>
                 </div>
@@ -34,7 +28,6 @@
         <form class="panel ws-card form-stack" @submit.prevent="createApiToken()">
             <div class="power-editor-head">
                 <div class="power-editor-title">
-                    <span class="power-editor-badge">Token Baru</span>
                     <h3>Buat Token Integrasi</h3>
                     <p class="muted small">Pilih izin Read-only untuk monitoring atau Read &amp; Write untuk otomasi.</p>
                 </div>
