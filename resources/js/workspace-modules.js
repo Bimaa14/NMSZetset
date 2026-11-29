@@ -45,7 +45,7 @@ export function workspaceModules(){return {
     powerTemplateTokens:['{nama}','{kategori}','{KATEGORI}','{area}','{ip}','{onu}','{sn}','{olt}','{port}','{state}','{status}','{alasan}','{latency}','{durasi}','{waktu}'],
     ftth:{nodes:[],assignments:[]},nodeForm:null,mapOlt:'all',assignmentForm:{node_id:'',onu_id:'',port_number:1},
     pageFromHash(hash){return ({'#monitoring-onu':'power','#listrik':'power','#grup-pelanggan':'groups','#whatsapp':'whatsapp','#telegram':'telegram','#profil':'profile','#api':'api','#profil-layanan':'profiles','#tags':'tags','#staff':'staff','#audit':'audit'})[hash]||'dashboard';},
-    pageLabel(){return ({dashboard:'Overview',power:'Monitoring ONU',groups:'Grup Pelanggan',whatsapp:'WhatsApp',telegram:'Telegram',profile:'Profil Anda',api:'Open API',profiles:'Profil Layanan',tags:'Tags Pelanggan',staff:'Staff Workspace',audit:'Audit Aktivitas'})[this.activePage]||'Overview';},
+    pageLabel(){return ({dashboard:'Overview',power:'Monitoring ONU',groups:'Grup Pelanggan',whatsapp:'WhatsApp',telegram:'Telegram',profile:'Profil Anda',api:'Open API',profiles:'Profil Layanan',tags:'Tag Pelanggan',staff:'Staf Workspace',audit:'Log Audit'})[this.activePage]||'Overview';},
     showPage(page){
         const hashes={dashboard:'',power:'#monitoring-onu',groups:'#grup-pelanggan',whatsapp:'#whatsapp',telegram:'#telegram',profile:'#profil',api:'#api',profiles:'#profil-layanan',tags:'#tags',staff:'#staff',audit:'#audit'};
         const target=Object.hasOwn(hashes,page)?page:'dashboard';

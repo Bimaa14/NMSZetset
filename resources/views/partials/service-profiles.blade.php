@@ -7,11 +7,11 @@
                 <span>Profil Layanan</span>
             </div>
             <h1>Profil Layanan OLT</h1>
-            <p class="muted">Profil menggunakan nama tipe ONU, bandwidth, VLAN, dan WAN profile yang tersedia pada OLT. Kelola profil sebelum memasang pelanggan.</p>
+            <p class="muted">Atur template profil layanan (tipe ONU, bandwidth, VLAN, dan WAN profile) sesuai konfigurasi yang tersedia di OLT sebelum aktivasi pelanggan.</p>
         </div>
         <div class="power-page-actions">
             <button type="button" class="btn primary" @click="editServiceProfile()" x-show="db.permissions.manage">
-                <i data-lucide="plus"></i><span>Tambah profil layanan</span>
+                <i data-lucide="plus"></i><span>Tambah Profil Layanan</span>
             </button>
         </div>
     </div>
@@ -34,10 +34,10 @@
                 </label>
                 <label>Mode layanan
                     <select aria-label="Mode layanan" x-model="serviceProfileForm.mode">
-                        <option value="registration">Pendaftaran dan nama saja</option>
+                        <option value="registration">Registrasi &amp; Nama ONU saja</option>
                         <option value="bridge">Bridge</option>
-                        <option value="pppoe">PPPoE melalui OMCI</option>
-                        <option value="custom">Template CLI</option>
+                        <option value="pppoe">PPPoE via OMCI</option>
+                        <option value="custom">Template CLI Kustom</option>
                     </select>
                 </label>
                 <label x-show="['bridge','pppoe'].includes(serviceProfileForm.mode)">Profil upstream
@@ -53,22 +53,22 @@
                     <input x-model="serviceProfileForm.wan_profile" placeholder="Nama VLAN profile OMCI di OLT">
                 </label>
             </div>
-            <label x-show="serviceProfileForm.mode==='custom'">Perintah setelah nama ONU
+            <label x-show="serviceProfileForm.mode==='custom'">Perintah CLI (setelah penamaan ONU)
                 <textarea x-model="serviceProfileForm.commandsText" rows="7" placeholder="Satu perintah per baris"></textarea>
-                <small class="muted">Placeholder: &#123;&#123;interface&#125;&#125;, &#123;&#123;port&#125;&#125;, &#123;&#123;onu_index&#125;&#125;, &#123;&#123;sn&#125;&#125;, &#123;&#123;name&#125;&#125;, &#123;&#123;pppoe_user&#125;&#125;, &#123;&#123;pppoe_password&#125;&#125;. Mulai dari konteks interface ONU. Rahasia diisi saat pemasangan.</small>
+                <small class="muted">Placeholder: &#123;&#123;interface&#125;&#125;, &#123;&#123;port&#125;&#125;, &#123;&#123;onu_index&#125;&#125;, &#123;&#123;sn&#125;&#125;, &#123;&#123;name&#125;&#125;, &#123;&#123;pppoe_user&#125;&#125;, &#123;&#123;pppoe_password&#125;&#125;. Mulai dari konteks interface ONU. Kredensial PPPoE diisi saat aktivasi ONU.</small>
             </label>
             <div class="form-grid" x-show="serviceProfileForm.mode==='custom'">
-                <label>Baris hasil pada interface ONU
+                <label>Verifikasi output pada interface ONU
                     <textarea x-model="serviceProfileForm.interfaceVerificationText" rows="4" placeholder="tcont 1 profile UP-1M"></textarea>
                 </label>
-                <label>Baris hasil pada pengelolaan ONU
+                <label>Verifikasi output pada konfigurasi layanan ONU
                     <textarea x-model="serviceProfileForm.managementVerificationText" rows="4" placeholder="service internet gemport 1 vlan 123"></textarea>
                 </label>
             </div>
-            <p class="muted small" x-show="serviceProfileForm.mode==='custom'">Isi hasil konfigurasi yang harus terbaca kembali, satu baris per entri. Gunakan placeholder untuk rahasia. Minimal satu baris verifikasi wajib diisi.</p>
+            <p class="muted small" x-show="serviceProfileForm.mode==='custom'">Masukkan baris output yang harus muncul di OLT setelah perintah dijalankan (1 baris per entri). Gunakan placeholder untuk kredensial PPPoE. Minimal 1 baris verifikasi wajib diisi.</p>
             <div class="modal-actions" style="margin-top:4px">
                 <button type="button" class="btn secondary" @click="serviceProfileForm=null">Batal</button>
-                <button class="btn primary" :disabled="busy" x-text="busy?'Menyimpan...':'Simpan profil layanan'"></button>
+                <button class="btn primary" :disabled="busy" x-text="busy?'Menyimpan…':'Simpan Profil Layanan'"></button>
             </div>
         </form>
     </template>
@@ -88,12 +88,12 @@
                 <template x-for="profile in serviceProfiles" :key="profile.id">
                     <tr>
                         <td><strong x-text="profile.name"></strong></td>
-                        <td><span class="tag" x-text="profile.mode"></span></td>
+                        <td><span class="tag" x-text="({registration:'Registrasi & Nama',bridge:'Bridge',pppoe:'PPPoE OMCI',custom:'Template CLI'})[profile.mode] || profile.mode"></span></td>
                         <td class="mono" x-text="profile.onu_type"></td>
                         <td class="mono" x-text="profile.vlan_id??'—'"></td>
                         <td x-show="db.permissions.manage">
                             <div class="row-actions power-row-actions">
-                                <button type="button" class="btn secondary" @click="editServiceProfile(profile)">Edit profil</button>
+                                <button type="button" class="btn secondary" @click="editServiceProfile(profile)">Edit</button>
                                 <button type="button" class="btn secondary red-text" @click="archiveServiceProfile(profile)">Arsipkan</button>
                             </div>
                         </td>

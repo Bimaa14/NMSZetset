@@ -7,7 +7,7 @@
                 <span x-text="notificationTab==='telegram' ? 'Notifikasi Telegram' : 'Notifikasi WhatsApp'"></span>
             </div>
             <h1><span x-text="notificationTab==='telegram' ? 'Notifikasi Telegram' : 'Notifikasi WhatsApp'"></span></h1>
-            <p class="muted">Kirim alert otomatis saat ONU terkena LOSS, mati listrik, redaman memburuk, atau kembali online.</p>
+            <p class="muted">Atur gateway WhatsApp / Telegram utama serta alert otomatis status ONU di OLT (LOS, mati listrik, redaman buruk, atau kembali online).</p>
         </div>
         <div class="power-page-actions">
             <span class="status-badge" :class="(notificationTab==='telegram' ? notificationForm.telegram_enabled : notificationForm.whatsapp_enabled) ? 'online' : 'offline'">
@@ -64,7 +64,7 @@
             <div class="form-grid">
                 <label>Tipe Gateway WhatsApp
                     <select x-model="notificationForm.whatsapp_provider" :disabled="!db.permissions.operate" @change="if(notificationForm.whatsapp_provider==='baileys'&&!notificationForm.whatsapp_endpoint_url)notificationForm.whatsapp_endpoint_url='http://127.0.0.1:3001/send-message';if(notificationForm.whatsapp_provider==='fonnte')notificationForm.whatsapp_endpoint_url='https://api.fonnte.com/send'">
-                        <option value="baileys">Node.js Baileys (Lokal / Ubuntu Server)</option>
+                        <option value="baileys">Node.js Baileys (Server Lokal)</option>
                         <option value="custom">LibreNMS WA Gateway / Custom Webhook (text/plain)</option>
                         <option value="fonnte">Fonnte API (api.fonnte.com)</option>
                         <option value="wablas">Wablas API</option>
@@ -91,7 +91,7 @@
             <div class="notice" style="margin-bottom:0">
                 <div>
                     <strong>Kompatibilitas Node.js Baileys (Windows &amp; Ubuntu Linux)</strong>
-                    <p class="muted small">Payload JSON dikirim otomatis dengan field <code>number</code>, <code>phone</code>, <code>to</code>, <code>jid</code>, <code>chatId</code>, <code>message</code>, <code>text</code>, dan <code>sessionId</code> sehingga langsung kompatibel dengan berbagai script REST API Baileys maupun service bawaan <code>node scripts/baileys-gateway.mjs</code>.</p>
+                    <p class="muted small">Payload JSON dikirim otomatis dengan field <code>number</code>, <code>phone</code>, <code>to</code>, <code>jid</code>, <code>chatId</code>, <code>message</code>, <code>text</code>, dan <code>sessionId</code> sehingga langsung kompatibel dengan REST API maupun service gateway Baileys bawaan.</p>
                 </div>
             </div>
         </div>
@@ -130,13 +130,13 @@
                 <div class="power-editor-title">
                     <span class="power-editor-badge">Aturan Alert</span>
                     <h3>Kondisi Trigger Notifikasi (WhatsApp &amp; Telegram)</h3>
-                    <p class="muted small">Berlaku untuk seluruh channel notifikasi OLT/ONU yang aktif.</p>
+                    <p class="muted small">Berlaku untuk alert status ONU dari polling OLT pada channel WhatsApp &amp; Telegram yang aktif (terpisah dari alert Monitoring ONU).</p>
                 </div>
             </div>
             <div class="form-grid">
                 <label class="checkbox-row">
                     <input type="checkbox" x-model="notificationForm.notify_on_los" :disabled="!db.permissions.operate">
-                    <span>Saat ONU terkena <strong>LOSS</strong> (putus kabel/optik)</span>
+                    <span>Saat ONU terkena <strong>LOS</strong> (Loss of Signal / putus kabel optik)</span>
                 </label>
                 <label class="checkbox-row">
                     <input type="checkbox" x-model="notificationForm.notify_on_dying_gasp" :disabled="!db.permissions.operate">
@@ -144,20 +144,22 @@
                 </label>
                 <label class="checkbox-row">
                     <input type="checkbox" x-model="notificationForm.notify_on_recovery" :disabled="!db.permissions.operate">
-                    <span>Saat ONU kembali <strong>Online (Recovery)</strong></span>
+                    <span>Saat ONU kembali <strong>Online (Pulih)</strong></span>
                 </label>
                 <label class="checkbox-row">
                     <input type="checkbox" x-model="notificationForm.notify_on_bad_rx" :disabled="!db.permissions.operate">
-                    <span>Saat <strong>Redaman Optik buruk</strong> (melewati batas dBm)</span>
+                    <span>Saat <strong>Redaman Optik Buruk</strong> (nilai RX lebih lemah dari batas dBm)</span>
                 </label>
             </div>
 
             <div class="form-grid">
                 <label>Batas Redaman Buruk (dBm)
                     <input type="number" step="0.1" min="-45" max="-10" x-model.number="notificationForm.bad_rx_threshold" :disabled="!db.permissions.operate" required>
+                    <small class="muted">Contoh: -27 (alert aktif bila redaman di bawah -27.0 dBm, misal -28.5 dBm).</small>
                 </label>
                 <label>Jeda Anti-Spam per ONU (menit)
                     <input type="number" min="0" max="1440" x-model.number="notificationForm.cooldown_minutes" :disabled="!db.permissions.operate" required>
+                    <small class="muted">Mencegah alert berulang untuk ONU yang sama dalam durasi ini (0 = tanpa jeda).</small>
                 </label>
             </div>
 
@@ -168,7 +170,7 @@
                 <button type="button" class="btn secondary" :disabled="busy" @click="testNotification('telegram')">
                     <i data-lucide="send"></i><span>Kirim Tes Telegram</span>
                 </button>
-                <button type="submit" class="btn primary" :disabled="busy" x-text="busy?'Menyimpan...':'Simpan pengaturan notifikasi'"></button>
+                <button type="submit" class="btn primary" :disabled="busy" x-text="busy?'Menyimpan…':'Simpan Pengaturan Notifikasi'"></button>
             </div>
         </div>
     </form>
@@ -191,7 +193,7 @@
                         <tr>
                             <td x-text="dateTime(log.sent_at)"></td>
                             <td><span class="tag" x-text="log.channel==='whatsapp'?'WhatsApp':'Telegram'"></span></td>
-                            <td class="mono" x-text="log.event_type"></td>
+                            <td><span class="status-badge" :class="log.event_type==='recovery'?'online':(['los','dying_gasp','bad_rx'].includes(log.event_type)?'phase-los':'offline')" x-text="({los:'LOS',dying_gasp:'Dying Gasp',bad_rx:'Redaman Buruk',recovery:'Pulih / Online',test:'Tes Kirim'})[log.event_type] || log.event_type"></span></td>
                             <td class="mono" x-text="log.recipient"></td>
                             <td><span class="status-badge" :class="log.status==='sent'?'online':'phase-los'" x-text="log.status==='sent'?'Terkirim':'Gagal'"></span></td>
                             <td x-text="log.error || 'OK'"></td>

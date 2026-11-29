@@ -11,11 +11,11 @@
         <form action="/login" method="post" class="form-stack">
             @csrf
             <label>Username<input type="text" name="username" value="{{ old('username', old('email')) }}" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Contoh: noc"></label>
-            <label>Kata sandi<input type="password" name="password" autocomplete="current-password" required></label>
-            <button class="btn primary" type="submit">Masuk ke dashboard <i data-lucide="arrow-right"></i></button>
+            <label>Password<input type="password" name="password" autocomplete="current-password" required><small class="muted">Lupa password? Hubungi Administrator Sistem atau ISP Owner.</small></label>
+            <button class="btn primary" type="submit">Masuk ke Dashboard <i data-lucide="arrow-right"></i></button>
         </form>
         @if(app()->environment('local') && config('nms.demo'))
-        <div class="demo-login"><span class="eyebrow">COBA AKUN DEMO</span><p class="muted small">Pilih role untuk memeriksa hak akses dashboard.</p>
+        <div class="demo-login"><span class="eyebrow">COBA AKUN DEMO</span><p class="muted small">Pilih peran (role) untuk mencoba hak akses dashboard.</p>
             <form action="/demo/login" method="post" class="demo-role-grid">@csrf
                 @foreach(['isp_owner' => 'ISP Owner', 'noc' => 'NOC', 'cs' => 'CS', 'teknisi' => 'Teknisi'] as $role => $label)
                 <button class="btn secondary" name="role" value="{{ $role }}">{{ $label }}</button>

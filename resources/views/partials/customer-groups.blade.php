@@ -7,12 +7,12 @@
                 <span>Grup Pelanggan</span>
             </div>
             <h1>Grup Pelanggan</h1>
-            <p class="muted">Pengelompokan pelanggan otomatis berdasarkan nomor VLAN OLT dan/atau kata kunci nama ONU (contoh: Simaya Starbiz VLAN 97, LocalLoop berdasarkan nama ONU).</p>
+            <p class="muted">Pengelompokan pelanggan otomatis berdasarkan nomor VLAN OLT atau kata kunci nama ONU (contoh: Paket Bisnis VLAN 100, Corporate berdasarkan nama ONU).</p>
         </div>
         <div class="power-page-actions" x-show="db.permissions.operate">
             <button type="button" class="btn secondary" :disabled="groupSyncing" @click="syncGroupVlans()">
                 <i data-lucide="refresh-cw" :class="{'spinning':groupSyncing}"></i>
-                <span x-text="groupSyncing ? 'Menyinkronkan VLAN...' : 'Sync VLAN dari OLT'"></span>
+                <span x-text="groupSyncing ? 'Menyinkronkan VLAN…' : 'Sinkronkan VLAN dari OLT'"></span>
             </button>
             <button type="button" class="btn primary" @click="newCustomerGroup()">
                 <i data-lucide="plus"></i><span>Tambah Grup</span>
@@ -31,7 +31,7 @@
         </div>
         <div class="power-kpi is-up">
             <div class="power-kpi-head">
-                <span><i class="dot green"></i> ONU Tergrup</span>
+                <span><i class="dot green"></i> ONU Masuk Grup</span>
                 <span class="power-kpi-icon is-up"><i data-lucide="circle-check"></i></span>
             </div>
             <strong class="green-text" x-text="customerGroupData.summary.grouped_onus ?? 0"></strong>
@@ -39,15 +39,15 @@
         </div>
         <div class="power-kpi is-down" :class="{'has-warning': (customerGroupData.summary.ungrouped_onus ?? 0) > 0}">
             <div class="power-kpi-head">
-                <span><i class="dot amber"></i> Belum Tergrup</span>
+                <span><i class="dot amber"></i> Belum Masuk Grup</span>
                 <span class="power-kpi-icon"><i data-lucide="alert-triangle"></i></span>
             </div>
             <strong class="amber-text" x-text="customerGroupData.summary.ungrouped_onus ?? 0"></strong>
-            <small class="muted">VLAN lain / belum terbaca</small>
+            <small class="muted">Belum cocok aturan grup / VLAN belum terbaca</small>
         </div>
         <div class="power-kpi is-latency">
             <div class="power-kpi-head">
-                <span>ONU Punya VLAN</span>
+                <span>ONU Terdeteksi VLAN</span>
                 <span class="power-kpi-icon is-latency"><i data-lucide="layers-2"></i></span>
             </div>
             <strong class="cyan" x-text="customerGroupData.summary.with_vlan_onus ?? 0"></strong>
@@ -58,9 +58,9 @@
     <div class="notice" x-show="(customerGroupData.summary.total_onus ?? 0) > 0 && (customerGroupData.summary.with_vlan_onus ?? 0) === 0" style="margin-bottom:0">
         <div>
             <strong>Data VLAN ONU belum terisi dari OLT.</strong>
-            <p class="muted small">Klik <strong>Sync VLAN dari OLT</strong> di pojok kanan atas untuk menarik VLAN seluruh ONU secara otomatis dari konfigurasi OLT ZTE.</p>
+            <p class="muted small">Klik <strong>Sinkronkan VLAN dari OLT</strong> di pojok kanan atas untuk menarik VLAN seluruh ONU secara otomatis dari konfigurasi OLT.</p>
         </div>
-        <button type="button" class="btn secondary" style="margin-left:auto" x-show="db.permissions.operate" :disabled="groupSyncing" @click="syncGroupVlans()">Sync VLAN Sekarang</button>
+        <button type="button" class="btn secondary" style="margin-left:auto" x-show="db.permissions.operate" :disabled="groupSyncing" @click="syncGroupVlans()">Sinkronkan VLAN Sekarang</button>
     </div>
 
     <div class="group-cards-grid">
@@ -101,7 +101,7 @@
                         <strong class="red-text" x-text="g.los_onus"></strong>
                     </div>
                     <div>
-                        <span class="muted small">Optik Buruk</span>
+                        <span class="muted small">Redaman Buruk</span>
                         <strong class="amber-text" x-text="g.weak_onus"></strong>
                     </div>
                 </div>
@@ -117,8 +117,8 @@
                 <div class="group-card-title">
                     <span class="group-color-dot" style="background:var(--muted)"></span>
                     <div>
-                        <h3>Belum Tergrup</h3>
-                        <p class="muted small">ONU yang belum cocok dengan aturan VLAN atau nama grup mana pun</p>
+                        <h3>Belum Masuk Grup</h3>
+                        <p class="muted small">ONU yang belum cocok dengan aturan VLAN atau kata kunci nama grup mana pun</p>
                     </div>
                 </div>
             </div>
@@ -149,7 +149,7 @@
             <div class="vlan-chips-tools">
                 <input x-show="vlanChipsOpen" x-model="vlanChipSearch" type="search" class="vlan-chip-search mono" placeholder="Cari nomor VLAN..." aria-label="Cari nomor VLAN">
                 <button type="button" class="text-button" x-show="selectedGroupFilter !== 'all'" @click="selectCustomerGroup('all')">Tampilkan Semua ONU</button>
-                <button type="button" class="btn secondary vlan-toggle-btn" @click="vlanChipsOpen = !vlanChipsOpen" x-text="vlanChipsOpen ? 'Minimize' : 'Tampilkan VLAN'"></button>
+                <button type="button" class="btn secondary vlan-toggle-btn" @click="vlanChipsOpen = !vlanChipsOpen" x-text="vlanChipsOpen ? 'Sembunyikan VLAN' : 'Tampilkan VLAN'"></button>
             </div>
         </div>
         <div class="vlan-chips-body" x-show="vlanChipsOpen" x-cloak>
@@ -170,7 +170,7 @@
             <button type="button" @click="groupOnuStatus='all';loadGroupOnus(1)" :aria-pressed="groupOnuStatus==='all'">Semua</button>
             <button type="button" @click="groupOnuStatus='working';loadGroupOnus(1)" :aria-pressed="groupOnuStatus==='working'"><span class="dot green"></span>Online</button>
             <button type="button" @click="groupOnuStatus='los';loadGroupOnus(1)" :aria-pressed="groupOnuStatus==='los'"><span class="dot red"></span>LOS</button>
-            <button type="button" @click="groupOnuStatus='nonworking';loadGroupOnus(1)" :aria-pressed="groupOnuStatus==='nonworking'"><span class="dot amber"></span>Offline</button>
+            <button type="button" @click="groupOnuStatus='nonworking';loadGroupOnus(1)" :aria-pressed="groupOnuStatus==='nonworking'"><span class="dot amber"></span>Tidak Online</button>
         </div>
         <div class="power-filterbar-inputs">
             <label class="modal-search power-search">
@@ -188,13 +188,13 @@
                 <template x-for="g in customerGroupData.groups || []" :key="g.id">
                     <option :value="String(g.id)" x-text="customerGroupRuleLabel(g)"></option>
                 </template>
-                <option value="ungrouped">Belum Tergrup</option>
+                <option value="ungrouped">Belum Masuk Grup</option>
             </select>
         </div>
     </div>
 
     <div class="power-section-head">
-        <span class="small muted" x-text="groupOnuLoading ? 'Memuat daftar ONU...' : (groupOnus.total + ' ONU ditemukan' + (selectedGroupTitle() ? ' · ' + selectedGroupTitle() : ''))"></span>
+        <span class="small muted" x-text="groupOnuLoading ? 'Memuat daftar ONU…' : (groupOnus.total + ' ONU ditemukan' + (selectedGroupTitle() ? ' · ' + selectedGroupTitle() : ''))"></span>
     </div>
 
     <div class="table-scroll power-table-wrap is-fullpage" x-show="(groupOnus.data || []).length">
@@ -205,8 +205,8 @@
                     <th>OLT</th>
                     <th>Grup &amp; VLAN</th>
                     <th>Status</th>
-                    <th>Redaman ONT</th>
-                    <th>Serial</th>
+                    <th>Redaman RX (dBm)</th>
+                    <th>Serial Number</th>
                     <th style="text-align:right">Aksi</th>
                 </tr>
             </thead>
@@ -248,8 +248,8 @@
 
     <div class="empty-state panel" x-show="!groupOnuLoading && !(groupOnus.data || []).length">
         <i data-lucide="search-x"></i>
-        <strong>Tidak ada ONU pada grup / filter ini</strong>
-        <p class="muted">Jika VLAN ONU belum terbaca, klik <strong>Sync VLAN dari OLT</strong> di kanan atas agar NMS mengambil VLAN dari konfigurasi OLT.</p>
+        <strong>Tidak ada ONU yang sesuai</strong>
+        <p class="muted">Periksa kembali kata kunci atau filter status. Jika data VLAN ONU belum terisi, klik <strong>Sinkronkan VLAN dari OLT</strong> di pojok kanan atas.</p>
     </div>
 
     <div class="pagination" style="border-top:0;margin-top:0" x-show="groupOnus.last_page > 1">

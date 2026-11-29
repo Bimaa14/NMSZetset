@@ -1,9 +1,9 @@
 <template x-if="modal==='power-form' && powerForm">
     <form class="form-stack" @submit.prevent="savePowerMonitor()">
-        <p class="muted small" style="margin-top:-6px">Pantau target IP, status ONU OLT, atau mode ganda (Ping RTO otomatis cek live status ONU ke OLT sebelum mengirim notifikasi WA/Telegram).</p>
+        <p class="muted small" style="margin-top:-6px">Pantau IP perangkat, status ONU di OLT, atau kombinasi keduanya. Pada mode kombinasi, saat Ping RTO sistem otomatis memverifikasi status ONU ke OLT sebelum mengirim alert WA/Telegram.</p>
         <div class="form-grid">
-            <label>Nama Target / Lokasi
-                <input x-model="powerForm.name" required maxlength="120" placeholder="Contoh: LISTRIK CIPAKU / POP-01">
+            <label>Nama Target
+                <input x-model="powerForm.name" required maxlength="120" placeholder="Contoh: PLN POP-01 / Router Cipaku">
                 <small class="red-text" x-show="fieldError('name')" x-text="fieldError('name')"></small>
             </label>
             <label>Kategori Monitoring
@@ -16,11 +16,12 @@
                 <small class="red-text" x-show="fieldError('power_monitor_group_id')" x-text="fieldError('power_monitor_group_id')"></small>
             </label>
             <label>Area / Keterangan Lokasi (opsional)
-                <input x-model="powerForm.location" maxlength="160" placeholder="OLT / POP / Lokasi Gardu">
+                <input x-model="powerForm.location" maxlength="160" placeholder="Contoh: OLT Cipaku / POP Utama">
+                <small class="red-text" x-show="fieldError('location')" x-text="fieldError('location')"></small>
             </label>
             <label>Mode Deteksi
                 <select x-model="powerForm.monitor_type" @change="onPowerTypeChange()">
-                    <option value="both">Ping IP + Double-Check ONU OLT (Ganda)</option>
+                    <option value="both">Ping IP + Verifikasi ONU OLT (Kombinasi)</option>
                     <option value="ping">Ping IP (ICMP) saja</option>
                     <option value="onu">Status ONU di OLT saja</option>
                 </select>
@@ -47,10 +48,12 @@
                         <option :value="String(onu.id)" x-text="oltName(onu.olt_id) + ' · ' + (onu.name && onu.name!==onu.sn ? onu.name + ' · ' : '') + onu.sn + ' (' + onu.interface + ')'"></option>
                     </template>
                 </select>
+                <small class="muted">Menampilkan maks. 100 ONU. Gunakan kolom Cari ONU di atas jika perangkat belum muncul.</small>
                 <small class="red-text" x-show="fieldError('onu_id')" x-text="fieldError('onu_id')"></small>
             </label>
-            <label :class="{'full-width': powerForm.monitor_type !== 'ping'}">Override Grup WA Khusus Target Ini (opsional)
-                <input x-model="powerForm.whatsapp_recipients_override" maxlength="500" placeholder="Kosongkan untuk mengikuti Grup WA kategori yang dipilih">
+            <label :class="{'full-width': powerForm.monitor_type !== 'ping'}">Tujuan WhatsApp Khusus Target Ini (opsional)
+                <input x-model="powerForm.whatsapp_recipients_override" maxlength="500" placeholder="Contoh: 120363xxxx@g.us, 62812xxxx (kosongkan untuk ikut kategori)">
+                <small class="red-text" x-show="fieldError('whatsapp_recipients_override')" x-text="fieldError('whatsapp_recipients_override')"></small>
             </label>
         </div>
         <div class="power-editor-footer">
@@ -60,7 +63,7 @@
             </label>
             <div class="modal-actions" style="margin-top:0">
                 <button type="button" class="btn secondary" @click="closeModal()" :disabled="busy">Batal</button>
-                <button type="submit" class="btn primary" :disabled="busy" x-text="busy ? 'Menyimpan...' : 'Simpan & Cek Status'"></button>
+                <button type="submit" class="btn primary" :disabled="busy" x-text="busy ? 'Menyimpan…' : (powerForm.is_enabled ? 'Simpan & Cek Sekarang' : 'Simpan Target')"></button>
             </div>
         </div>
     </form>

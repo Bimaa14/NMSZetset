@@ -6,8 +6,8 @@
                 <i data-lucide="chevron-right"></i>
                 <span>Tags Pelanggan</span>
             </div>
-            <h1>Tags Pelanggan</h1>
-            <p class="muted">Kelompokkan pelanggan dengan tag, lalu gunakan pada pencarian global, tabel ONU, atau pemantauan listrik.</p>
+            <h1>Tag Pelanggan</h1>
+            <p class="muted">Tandai ONU secara manual dengan tag (misal: VIP, Prioritas, Komplain) untuk mempermudah filter di pencarian dan tabel ONU.</p>
         </div>
         <div class="power-page-actions">
             <span class="lan-badge"><i data-lucide="tags"></i> <span x-text="db.tags.length + ' tag terdaftar'"></span></span>
@@ -25,7 +25,7 @@
             </div>
             <div class="tag-form-grid">
                 <label for="tag-name">Nama tag
-                    <input id="tag-name" x-model="tagForm.tag_name" required maxlength="50" placeholder="Contoh: VIP / Monitoring Listrik" :aria-invalid="!!fieldError('tag_name')" aria-describedby="tag-name-error">
+                    <input id="tag-name" x-model="tagForm.tag_name" required maxlength="50" placeholder="Contoh: VIP / Prioritas" :aria-invalid="!!fieldError('tag_name')" aria-describedby="tag-name-error">
                     <small class="field-error" id="tag-name-error" x-show="fieldError('tag_name')" x-text="fieldError('tag_name')"></small>
                 </label>
                 <label for="tag-color">Warna
@@ -56,7 +56,7 @@
                                 <td class="mono" x-text="tag.onus_count??0"></td>
                                 <td>
                                     <div class="row-actions power-row-actions">
-                                        <button type="button" class="btn secondary" @click="query=tag.tag_name;showPage('dashboard');$nextTick(()=>$refs.search?.focus())">Cari ONU</button>
+                                        <button type="button" class="btn secondary" @click="query=tag.tag_name;showPage('dashboard');$nextTick(()=>$refs.search?.focus())">Lihat ONU</button>
                                         <button type="button" class="icon-button" @click="editTag(tag)" :aria-label="'Edit tag '+tag.tag_name" :disabled="busy"><i data-lucide="pencil"></i></button>
                                         <button type="button" class="icon-button red-text" @click="confirmAction('tag',tag)" :aria-label="'Hapus tag '+tag.tag_name" :disabled="busy"><i data-lucide="trash-2"></i></button>
                                     </div>
@@ -69,7 +69,7 @@
             <div class="empty-state panel" x-show="!db.tags.length">
                 <i data-lucide="tags"></i>
                 <strong>Belum ada tag pelanggan</strong>
-                <p class="muted">Buat tag pertama pada formulir di samping untuk mengelompokkan ONU.</p>
+                <p class="muted">Buat tag pertama pada formulir untuk menandai ONU.</p>
             </div>
         </div>
     </div>

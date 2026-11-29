@@ -17,9 +17,10 @@
     </div>
 
     <div class="role-guide ws-role-guide">
-        <span><strong>NOC</strong>Kelola OLT/ONU, Monitoring Listrik, Profil Layanan, CLI, Tags, Maps</span>
+        <span><strong>ISP Owner</strong>Akses penuh termasuk kelola Staf, Open API, &amp; Log Audit</span>
+        <span><strong>NOC</strong>Kelola OLT/ONU, Monitoring ONU, Grup Pelanggan, Profil Layanan, CLI, Tag, Peta FTTH</span>
         <span><strong>CS</strong>Pencarian dan baca data jaringan pelanggan</span>
-        <span><strong>Teknisi</strong>Baca data perangkat dan FTTH Maps</span>
+        <span><strong>Teknisi</strong>Baca data perangkat dan Peta FTTH</span>
     </div>
 
     <template x-if="staffForm">
@@ -48,14 +49,14 @@
                     </select>
                     <small class="field-error" x-show="fieldError('role')" x-text="fieldError('role')"></small>
                 </label>
-                <label for="staff-password">Password staff
-                    <input id="staff-password" type="password" x-model="staffForm.password" :required="!staffForm.id" minlength="6" maxlength="128" autocomplete="new-password" :placeholder="staffForm.id?'Kosongkan untuk mempertahankan':'Minimal 6 karakter'" :aria-invalid="!!fieldError('password')" aria-describedby="staff-password-error">
+                <label for="staff-password">Password staf
+                    <input id="staff-password" type="password" x-model="staffForm.password" :required="!staffForm.id" minlength="6" maxlength="128" autocomplete="new-password" :placeholder="staffForm.id?'Kosongkan jika tidak mengubah password':'Minimal 6 karakter'" :aria-invalid="!!fieldError('password')" aria-describedby="staff-password-error">
                     <small class="field-error" id="staff-password-error" x-show="fieldError('password')" x-text="fieldError('password')"></small>
                 </label>
             </div>
             <div class="modal-actions" style="margin-top:4px">
-                <button class="btn secondary" type="button" @click="staffForm=null" :disabled="busy">Batal edit staff</button>
-                <button class="btn primary" :disabled="busy" x-text="busy?'Menyimpan...':'Simpan staff'"></button>
+                <button class="btn secondary" type="button" @click="staffForm=null" :disabled="busy">Batal</button>
+                <button class="btn primary" :disabled="busy" x-text="busy?'Menyimpan…':'Simpan Staf'"></button>
             </div>
         </form>
     </template>
@@ -78,7 +79,7 @@
                         <td><span class="tag" x-text="roleNames[staff.role]"></span></td>
                         <td style="text-align:right">
                             <div class="row-actions power-row-actions" x-show="staff.role!=='isp_owner'">
-                                <button type="button" class="btn secondary" @click="editStaff(staff)" :disabled="busy" :aria-label="'Edit staff '+staff.name"><i data-lucide="pencil"></i>Edit role</button>
+                                <button type="button" class="btn secondary" @click="editStaff(staff)" :disabled="busy" :aria-label="'Edit akun '+staff.name"><i data-lucide="pencil"></i>Edit Akun</button>
                                 <button type="button" class="icon-button red-text" @click="confirmAction('staff',staff)" :disabled="busy" :aria-label="'Hapus staff '+staff.name"><i data-lucide="trash-2"></i></button>
                             </div>
                             <span class="muted small" x-show="staff.role==='isp_owner'"><i data-lucide="lock-keyhole"></i> Owner terlindungi</span>

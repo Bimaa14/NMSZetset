@@ -7,11 +7,11 @@
                 <span>Open API</span>
             </div>
             <h1>Open API &amp; Token Akses</h1>
-            <p class="muted">Token tenant untuk integrasi AI WhatsApp, billing, dan aplikasi teknisi. Token lengkap hanya ditampilkan sekali.</p>
+            <p class="muted">Token akses workspace untuk integrasi Bot WhatsApp, sistem billing, dan aplikasi eksternal. Token lengkap hanya ditampilkan satu kali saat dibuat.</p>
         </div>
         <div class="power-page-actions">
             <a class="btn secondary" :href="apiInfo.documentation_url" target="_blank" rel="noopener">
-                <i data-lucide="code-xml"></i><span>Dokumentasi endpoint API</span>
+                <i data-lucide="code-xml"></i><span>Dokumentasi API</span>
             </a>
         </div>
     </div>
@@ -40,31 +40,34 @@
                 </div>
             </div>
             <div class="form-grid">
-                <label class="full-width">Nama integrasi
-                    <input x-model="tokenForm.name" required maxlength="100" placeholder="Bot AI WhatsApp">
+                <label class="full-width">Nama Integrasi
+                    <input x-model="tokenForm.name" required maxlength="100" placeholder="Contoh: Bot WhatsApp / Billing">
+                    <small class="field-error" x-show="fieldError('name')" x-text="fieldError('name')"></small>
                 </label>
-                <label>Masa berlaku (hari)
+                <label>Masa Berlaku (hari)
                     <input type="number" x-model.number="tokenForm.days" min="1" max="365" required>
+                    <small class="muted">1–365 hari. Setelah kedaluwarsa, token otomatis ditolak.</small>
+                    <small class="field-error" x-show="fieldError('days')" x-text="fieldError('days')"></small>
                 </label>
-                <label>Izin token
+                <label>Izin Token
                     <select x-model="tokenForm.scope">
-                        <option value="read">Read-only</option>
-                        <option value="write">Read dan Write</option>
+                        <option value="read">Read-only (Hanya baca data &amp; monitoring)</option>
+                        <option value="write">Read &amp; Write (Baca + ubah / eksekusi perintah)</option>
                     </select>
                 </label>
             </div>
             <div class="modal-actions" style="margin-top:4px">
-                <button class="btn primary" :disabled="busy" x-text="busy?'Membuat...':'Buat token API'"></button>
+                <button class="btn primary" :disabled="busy" x-text="busy?'Membuat…':'Buat Token API'"></button>
             </div>
         </form>
     </div>
 
     <div class="notice" x-show="newToken" style="margin-bottom:0">
         <div style="flex:1">
-            <strong>Salin token sekarang — tidak akan ditampilkan ulang</strong>
+            <strong>Salin dan simpan token sekarang — tidak akan ditampilkan lagi setelah halaman ini ditutup</strong>
             <code class="token-value" x-text="newToken"></code>
         </div>
-        <button type="button" class="btn secondary" @click="copy(newToken)"><i data-lucide="copy"></i><span>Salin token</span></button>
+        <button type="button" class="btn secondary" @click="copy(newToken)"><i data-lucide="copy"></i><span>Salin Token</span></button>
     </div>
 
     <div class="table-scroll power-table-wrap is-fullpage" x-show="apiInfo.tokens.length">
@@ -82,7 +85,7 @@
                 <template x-for="token in apiInfo.tokens" :key="token.id">
                     <tr>
                         <td><strong x-text="token.name"></strong></td>
-                        <td><span class="tag" x-text="token.abilities.join(', ')"></span></td>
+                        <td><span class="tag" x-text="(token.abilities || []).map(a => a === 'read' ? 'Read-only' : (a === 'write' ? 'Read & Write' : a)).join(', ')"></span></td>
                         <td x-text="token.expires_at?dateTime(token.expires_at):'Tanpa batas'"></td>
                         <td x-text="token.last_used_at?dateTime(token.last_used_at):'Belum dipakai'"></td>
                         <td style="text-align:right">
