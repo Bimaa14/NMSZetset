@@ -180,9 +180,12 @@ export function onuDetailModule(){return {
         if(!items.length){
             return Array.from({length:profile.portCount},(_,idx)=>({
                 id:idx+1,label:'LAN '+(idx+1),loaded:!!ethEntry,up:false,disabled:false,
-                speedLabel:ethEntry?'—':'Memuat…',speedTier:'idle',duplex:'',raw:null
+                speedLabel:ethEntry?'Tidak terpasang':'Memuat…',shortSpeed:'—',speedTier:'idle',duplex:'',
+                admin:'',autoNeg:'',vlanModeLabel:'—',vlanShort:'',vlansText:'—',defaultVlan:'',priority:null,servicesText:'',raw:null
             }));
         }
+        const modeNames={tag:'Tag (Access)',trunk:'Trunk',transparent:'Transparent',translation:'Translation',hybrid:'Hybrid',untag:'Untag',none:'Tanpa VLAN'};
+        const modeShort={tag:'TAG',trunk:'TRK',transparent:'TRP',translation:'TRL',hybrid:'HYB',untag:'UNT'};
         return items.map(item=>{
             const up=this.detailStatus(item.operational);
             const adminLower=String(item.admin||'').toLowerCase();
@@ -190,10 +193,18 @@ export function onuDetailModule(){return {
             const speedInfo=this.formatLanSpeed(item,up,disabled);
             const duplexRaw=String(item.duplex||item.details?.duplex||item.details?.['duplex status']||'').trim();
             const duplex=/full/i.test(duplexRaw)?'Full Duplex':/half/i.test(duplexRaw)?'Half Duplex':'';
+            const rawMode=String(item.vlan_mode||'').toLowerCase();
+            const vlans=Array.isArray(item.vlans)?item.vlans.filter(Boolean):[];
+            const vlanModeLabel=rawMode?(modeNames[rawMode]||rawMode.toUpperCase()):(vlans.length?'VLAN':'—');
+            const vlansText=vlans.length?vlans.join(', '):(rawMode==='transparent'?'Semua VLAN (Pass-through)':'—');
+            const vlanShort=rawMode==='trunk'?(vlans.length?'TRK · '+vlans[0]+(vlans.length>1?'+':''):'TRK'):(vlans.length?'V'+vlans[0]+(vlans.length>1?'+':''):(modeShort[rawMode]||''));
+            const services=Array.isArray(item.services)?item.services.filter(Boolean):[];
             return {
                 id:Number(item.id),label:'LAN '+item.id,loaded:true,up,disabled,
                 speedLabel:speedInfo.label,shortSpeed:speedInfo.short,speedTier:speedInfo.tier,
-                duplex,raw:item
+                duplex,admin:item.admin||'—',autoNeg:item.auto_negotiation||'—',
+                vlanModeLabel,vlanShort,vlansText,defaultVlan:item.default_vlan||'',priority:item.priority??null,
+                servicesText:services.join(', '),raw:item
             };
         });
     },

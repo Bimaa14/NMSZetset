@@ -81,7 +81,7 @@ class ZteOnuDetailService {
                 $isOnline=$info['phase_state']===null||$info['phase_state']==='working';
                 $canQueryRemote=!in_array($info['phase_state'],['los','dying-gasp','offline','poweroff','restorefail'],true);
                 $config='';
-                if(array_intersect($sections,['wan','wifi','config'])){
+                if(array_intersect($sections,['wan','ethernet','wifi','config'])){
                     $config=$read(['show onu running config '.$i,'show running-config pon-onu-mng '.$i],'mng-config',$sharedWarnings);
                 }
                 $existingSnapshots=OnuDetailSnapshot::where('onu_id',$onu->id)->where('source','real')->whereIn('section',$sections)->get()->keyBy('section');
@@ -107,7 +107,7 @@ class ZteOnuDetailService {
                         $data=['items'=>$this->parser->wan($wanIp,$config)];
                     }elseif($section==='ethernet'){
                         $ethOut=$canQueryRemote?$read(['show gpon remote-onu interface eth '.$i,'show gpon remote-onu eth-port '.$i],'ethernet'):'';
-                        $data=['items'=>$this->parser->records($ethOut,'ethernet')];
+                        $data=['items'=>$this->parser->ethernet($ethOut,$config)];
                     }elseif($section==='iphost'){
                         $ipOut=$canQueryRemote?$read(['show gpon remote-onu ip-host '.$i,'show gpon remote-onu ip-host-info '.$i],'iphost'):'';
                         $data=['items'=>$this->parser->records($ipOut,'iphost')];

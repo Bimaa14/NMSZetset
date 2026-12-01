@@ -38,7 +38,7 @@ class ZteOnuDetailParser {
         return $data;
     }
     public function records(string $text,string $kind):array {
-        $pattern=match($kind){'ethernet'=>'(?:Ethernet\s+port|Eth(?:ernet)?[- ]port|Port|Interface)','wifi'=>'(?:SSID(?:\s+(?:index|id))?|WiFi\s+interface|Interface)','wan'=>'(?:WAN(?:\s+(?:index|id))?|WAN-IP|IP\s+index|Host(?:\s+id)?)',default=>'(?:IP\s+host|Host(?:\s+(?:index|id))?)'};
+        $pattern=match($kind){'ethernet'=>'(?:Ethernet\s+(?:port|interface)|Eth(?:ernet)?[- ]port|Port|Interface)','wifi'=>'(?:SSID(?:\s+(?:index|id))?|WiFi\s+interface|Interface)','wan'=>'(?:WAN(?:\s+(?:index|id))?|WAN-IP|IP\s+index|Host(?:\s+id)?)',default=>'(?:IP\s+host|Host(?:\s+(?:index|id))?)'};
         $records=[];$current=null;
         foreach(preg_split('/\r?\n/',$text) as $line){
             if(preg_match('/^\h*'.$pattern.'\h*[:=]\h*(?:(?:eth|wifi)_\d+\/)?(\d+)\h*$/i',$line,$m)){$current=(int)$m[1];$records[$current]=['id'=>$current];continue;}
@@ -53,6 +53,63 @@ class ZteOnuDetailParser {
                 default=>['id'=>$f['id'],'mode'=>$p('mode','ip mode','connection type','dhcp enable'),'ip'=>$p('current ip','current ip address','ip address','ip','ip addres'),'mask'=>$p('current mask','subnet mask','mask'),'gateway'=>$p('current gateway','gateway','default gateway'),'dns'=>$p('current primary dns','dns','primary dns','primary dns server'),'status'=>$p('status','connection status','wan status'),'username'=>$p('username','user name'),'password'=>$p('password'),'profile'=>$p('wan profile','profile'),'omci'=>$p('omci','host name','name'),'vlan_id'=>$this->number($p('cvlan','vlan'))]
             };
         },$records));
+    }
+    public function ethernet(string $output,string $config=''):array {
+        $rows=[];
+        foreach($this->records($output,'ethernet') as $row)$rows[(int)$row['id']]=$row;
+        $vlanMap=[];
+        if(trim($config)!==''){
+            $addVlans=function(int $id,string $raw)use(&$vlanMap){
+                foreach(preg_split('/[\s,]+/',trim($raw)) as $tok){
+                    $tok=trim($tok);
+                    if($tok!==''&&(preg_match('/^\d+(?:-\d+)?$/',$tok)||strtolower($tok)==='all'))$vlanMap[$id]['vlans'][]=strtolower($tok)==='all'?'all':$tok;
+                }
+            };
+            foreach(preg_split('/\r?\n/',$config) as $rawLine){
+                $line=trim(preg_replace('/\h+/',' ',$rawLine));
+                if($line==='')continue;
+                if(preg_match('/^vlan\h+port\h+eth_\d+\/(\d+)\h+mode\h+(\S+)(.*)$/i',$line,$m)){
+                    $id=(int)$m[1];
+                    $vlanMap[$id]['vlan_mode']=strtolower($m[2]);
+                    $rest=$m[3];
+                    if(preg_match('/\bvlan\h+(\d+)\h+to\h+(\d+)/i',$rest,$v))$vlanMap[$id]['vlans'][]=$v[1].'->'.$v[2];
+                    elseif(preg_match('/\bvlan\h+(\S+)/i',$rest,$v))$addVlans($id,$v[1]);
+                    if(preg_match('/\bvlan-profile\h+(\S+)/i',$rest,$v))$vlanMap[$id]['vlans'][]=$v[1];
+                    if(preg_match('/\b(?:def-vlan|default-vlan)\h+(\S+)/i',$rest,$v))$vlanMap[$id]['default_vlan']=$v[1];
+                    if(preg_match('/\b(?:pri|def-pri|cos)\h+(\d+)/i',$rest,$v))$vlanMap[$id]['priority']=(int)$v[1];
+                    continue;
+                }
+                if(preg_match('/^vlan\h+port\h+eth_\d+\/(\d+)\h+(?:vlan|vlan-list)\h+(\S+)(.*)$/i',$line,$m)){
+                    $id=(int)$m[1];
+                    $addVlans($id,$m[2]);
+                    if(preg_match('/\b(?:pri|cos)\h+(\d+)/i',$m[3],$v))$vlanMap[$id]['priority']=(int)$v[1];
+                    continue;
+                }
+                if(preg_match('/^vlan\h+port\h+eth_\d+\/(\d+)\h+(?:def-vlan|default-vlan)\h+(\S+)/i',$line,$m)){
+                    $vlanMap[(int)$m[1]]['default_vlan']=$m[2];
+                    continue;
+                }
+                if(preg_match('/^service\h+(\S+)\h+gemport\h+\d+.*\bethuni\h+eth_\d+\/(\d+)(.*)$/i',$line,$m)){
+                    $id=(int)$m[2];
+                    $vlanMap[$id]['services'][]=$m[1];
+                    if(preg_match('/\bvlan\h+(\d+)/i',$line,$v))$addVlans($id,$v[1]);
+                    if(empty($vlanMap[$id]['vlan_mode'])&&str_contains(strtolower($line),' untag'))$vlanMap[$id]['vlan_mode']='untag';
+                }
+            }
+        }
+        foreach($rows as $id=>&$row){
+            $meta=$vlanMap[$id]??[];
+            $vlans=array_values(array_unique($meta['vlans']??[]));
+            $services=array_values(array_unique($meta['services']??[]));
+            $row['vlan_mode']=$meta['vlan_mode']??null;
+            $row['vlans']=$vlans;
+            $row['default_vlan']=$meta['default_vlan']??null;
+            $row['priority']=$meta['priority']??null;
+            $row['services']=$services;
+        }
+        unset($row);
+        ksort($rows);
+        return array_values($rows);
     }
     public function wan(string $output,string $config):array {
         $config=preg_replace('/(vlan-profile\h+\S+)\r?\n([A-Za-z0-9_-]+\h+host\b)/','$1$2',$config);

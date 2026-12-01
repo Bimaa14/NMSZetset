@@ -7,7 +7,7 @@
     background: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
-    color: var(--cyan) !important;
+    color: var(--text) !important;
     font-weight: 700;
 }
 .brand-mark {
@@ -90,7 +90,7 @@ button.equipment-stat:focus-visible {
 .stat-card-online::before { background: var(--green); }
 .stat-card-online > .stat-symbol {
     color: var(--green) !important;
-    background: var(--accent-soft) !important;
+    background: color-mix(in srgb, var(--green) 11%, var(--panel)) !important;
     border: 1px solid color-mix(in srgb, var(--green) 24%, transparent);
 }
 .stat-card-online:hover { border-color: color-mix(in srgb, var(--green) 45%, var(--line)) !important; }
@@ -492,7 +492,7 @@ button.equipment-stat:focus-visible {
 }
 .power-pill.is-up {
     color: var(--green);
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--green) 11%, transparent);
     border: 1px solid color-mix(in srgb, var(--green) 24%, transparent);
 }
 .power-pill.is-down {
@@ -663,7 +663,7 @@ dialog.power-form-dialog {
     flex-shrink: 0;
 }
 .power-kpi-icon svg { width: 13px; height: 13px; }
-.power-kpi-icon.is-up { color: var(--green); background: var(--accent-soft); border-color: color-mix(in srgb, var(--green) 24%, transparent); }
+.power-kpi-icon.is-up { color: var(--green); background: color-mix(in srgb, var(--green) 11%, var(--panel)); border-color: color-mix(in srgb, var(--green) 24%, transparent); }
 .power-kpi-icon.is-down { color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--panel)); border-color: color-mix(in srgb, var(--red) 25%, transparent); }
 .power-kpi-icon.is-latency { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, var(--panel)); border-color: color-mix(in srgb, var(--cyan) 24%, transparent); }
 .power-kpi > strong {
@@ -719,7 +719,7 @@ dialog.power-form-dialog {
 }
 .power-tab-badge.is-on {
     color: var(--green);
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--green) 11%, transparent);
     border-color: color-mix(in srgb, var(--green) 24%, transparent);
 }
 .power-search {
@@ -829,7 +829,7 @@ dialog.power-form-dialog {
     color: var(--muted);
 }
 .power-device-icon svg { width: 15px; height: 15px; }
-.power-device-icon.is-up { color: var(--green); background: var(--accent-soft); border-color: color-mix(in srgb, var(--green) 24%, transparent); }
+.power-device-icon.is-up { color: var(--green); background: color-mix(in srgb, var(--green) 11%, var(--panel)); border-color: color-mix(in srgb, var(--green) 24%, transparent); }
 .power-device-icon.is-down { color: var(--red); background: color-mix(in srgb, var(--red) 12%, var(--panel)); border-color: color-mix(in srgb, var(--red) 28%, transparent); }
 .power-device-icon.is-warning { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, var(--panel)); border-color: color-mix(in srgb, var(--amber) 28%, transparent); }
 .power-device-meta { min-width: 0; }
@@ -1660,52 +1660,37 @@ dialog:has(> .modal-body)[open] > .modal-body {
 }
 .summary-tile:hover {
     background: var(--panel-hover);
-    border-color: color-mix(in srgb, var(--cyan) 40%, var(--line));
+    border-color: color-mix(in srgb, var(--line) 55%, var(--muted));
 }
 .summary-tile.is-alert {
-    border-color: color-mix(in srgb, var(--red) 34%, var(--line));
+    border-color: color-mix(in srgb, var(--red) 38%, var(--line));
 }
 .summary-tile.is-warn {
-    border-color: color-mix(in srgb, var(--amber) 34%, var(--line));
+    border-color: color-mix(in srgb, var(--amber) 38%, var(--line));
 }
 .summary-tile-plan {
-    border-color: color-mix(in srgb, var(--amber) 30%, var(--line));
+    border-color: var(--line);
 }
 .summary-tile-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 0;
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    border: 1px solid var(--line);
-    background: var(--input);
+    border: 0;
+    background: transparent;
     color: var(--muted);
 }
 .summary-tile-icon svg {
     width: 16px;
     height: 16px;
 }
-.summary-tile-icon.red {
-    color: var(--red);
-    background: color-mix(in srgb, var(--red) 11%, var(--panel));
-    border-color: color-mix(in srgb, var(--red) 24%, transparent);
-}
-.summary-tile-icon.green {
-    color: var(--green);
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--green) 24%, transparent);
-}
-.summary-tile-icon.amber {
-    color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 11%, var(--panel));
-    border-color: color-mix(in srgb, var(--amber) 24%, transparent);
-}
-.summary-tile-icon.cyan {
-    color: var(--cyan);
-    background: color-mix(in srgb, var(--cyan) 11%, var(--panel));
-    border-color: color-mix(in srgb, var(--cyan) 24%, transparent);
-}
+.summary-tile-icon.red { color: var(--muted); }
+.summary-tile.is-alert .summary-tile-icon.red { color: var(--red); }
+.summary-tile-icon.green { color: var(--muted); }
+.summary-tile-icon.amber { color: var(--amber); }
+.summary-tile-icon.cyan { color: var(--muted); }
 .summary-tile-body {
     display: flex;
     flex-direction: column;
@@ -1837,13 +1822,13 @@ dialog:has(> .modal-body)[open] > .modal-body {
     display: none;
 }
 .olt-card.compact-olt-card.olt-card-online {
-    border-color: color-mix(in srgb, var(--green) 26%, var(--line));
+    border-color: var(--line);
 }
 .olt-card.compact-olt-card.olt-card-error {
-    border-color: color-mix(in srgb, var(--red) 42%, var(--line));
+    border-color: color-mix(in srgb, var(--red) 44%, var(--line));
 }
 .olt-card.compact-olt-card:hover {
-    border-color: color-mix(in srgb, var(--cyan) 50%, var(--line));
+    border-color: color-mix(in srgb, var(--line) 45%, var(--muted));
     background: var(--panel-hover);
 }
 .olt-card.compact-olt-card.is-menu-open {
@@ -1855,9 +1840,9 @@ dialog:has(> .modal-body)[open] > .modal-body {
     gap: 9px;
 }
 .compact-device-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -1866,18 +1851,18 @@ dialog:has(> .modal-body)[open] > .modal-body {
     color: var(--muted);
 }
 .compact-device-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
 }
 .compact-device-icon.is-online {
-    color: var(--green);
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--green) 25%, transparent);
+    color: var(--text);
+    background: var(--input);
+    border-color: var(--line);
 }
 .compact-device-icon.is-error {
     color: var(--red);
-    background: color-mix(in srgb, var(--red) 11%, var(--panel));
-    border-color: color-mix(in srgb, var(--red) 28%, transparent);
+    background: color-mix(in srgb, var(--red) 10%, var(--input));
+    border-color: color-mix(in srgb, var(--red) 32%, var(--line));
 }
 .compact-card-identity {
     flex: 1;
@@ -2017,20 +2002,20 @@ dialog:has(> .modal-body)[open] > .modal-body {
 .compact-btn-open {
     height: 30px;
     border-radius: 7px;
-    border: 1px solid var(--primary);
-    background: var(--primary);
-    color: var(--primary-text);
+    border: 1px solid color-mix(in srgb, var(--line) 75%, var(--muted));
+    background: var(--panel-hover);
+    color: var(--text);
     font-size: 11.5px;
-    font-weight: 630;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0 8px;
 }
 .compact-btn-open:hover {
-    background: var(--accent-ink);
-    border-color: var(--accent-ink);
-    color: var(--panel);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--cyan) 42%, var(--line));
+    color: var(--accent-ink);
 }
 .compact-btn-ghost {
     height: 30px;
@@ -2281,7 +2266,7 @@ dialog.onu-search-dialog[open] {
 }
 .pon-header-identity .device-icon.is-online {
     color: var(--green);
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--green) 11%, transparent);
     border-color: color-mix(in srgb, var(--green) 24%, transparent);
 }
 .pon-header-copy {
@@ -2536,50 +2521,17 @@ dialog.onu-search-dialog[open] {
 }
 
 /* ==========================================================================
-   13. Compact Mini-Rack LED Strip & Brand-Aware ONU Hardware + LAN Visualizer
+   13. Brand-Aware ONU Hardware Visualizer & Interactive LAN Port Popover
    ========================================================================== */
 
-/* Compact Interactive Mini-Rack inside 4-Col OLT Cards */
-.olt-mini-rack.is-compact {
-    margin: 0;
-    padding: 5px 8px;
-    border-radius: 7px;
-    gap: 6px;
-}
-.olt-mini-rack.is-compact .mini-rack-label {
-    font-size: 8.5px;
-    padding-right: 5px;
-}
-.olt-mini-rack.is-compact .mini-rack-leds {
-    gap: 3px;
-}
-.olt-mini-rack.is-compact button.mini-port-led {
-    border: 0;
-    padding: 0;
-    width: 7px;
-    height: 6px;
-    border-radius: 1.5px;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 120ms ease, opacity 120ms ease;
-}
-.olt-mini-rack.is-compact button.mini-port-led.led-idle {
-    border: 1px solid #475569;
-}
-.olt-mini-rack.is-compact button.mini-port-led:hover {
-    transform: scale(1.3);
-}
-.olt-mini-rack.is-compact .mini-rack-more {
-    font-size: 8.5px;
-}
-
-/* ONU Hardware & Live LAN Port Visualizer Card */
+/* ONU Hardware Visualizer Card */
 .onu-hw-card {
     margin-bottom: 16px;
     padding: 16px 18px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
+    overflow: visible;
 }
 .onu-hw-header {
     display: flex;
@@ -2603,15 +2555,15 @@ dialog.onu-search-dialog[open] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 4px 9px;
-    border-radius: 7px;
+    padding: 3px 8px;
+    border-radius: 6px;
     font-size: 10px;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: 0.7px;
     text-transform: uppercase;
-    color: var(--hw-accent, var(--cyan));
-    background: color-mix(in srgb, var(--hw-accent, var(--cyan)) 12%, var(--input));
-    border: 1px solid color-mix(in srgb, var(--hw-accent, var(--cyan)) 32%, var(--line));
+    color: var(--text);
+    background: var(--input);
+    border: 1px solid var(--line);
     flex-shrink: 0;
 }
 .onu-hw-actions {
@@ -2620,27 +2572,22 @@ dialog.onu-search-dialog[open] {
     gap: 12px;
     flex-shrink: 0;
 }
-.onu-hw-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
-    gap: 16px;
-    align-items: stretch;
-}
 
-/* Realistic Brand-Aware ONU Device Illustration */
+/* Centered Brand-Aware ONU Hardware Stage */
 .onu-hw-visual {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 18px 16px 14px;
-    border-radius: 12px;
+    padding: 20px 18px 18px;
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: var(--input);
-    overflow: hidden;
+    overflow: visible;
+    position: relative;
 }
 .onu-hw-device {
     width: 100%;
-    max-width: 440px;
+    max-width: 500px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -2649,16 +2596,16 @@ dialog.onu-search-dialog[open] {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    padding: 0 26px;
-    height: 30px;
+    padding: 0 28px;
+    height: 28px;
     margin-bottom: -2px;
 }
 .onu-antenna {
     width: 8px;
-    height: 30px;
+    height: 28px;
     border-radius: 4px 4px 1px 1px;
-    background: linear-gradient(90deg, #334155, #64748b 45%, #1e293b);
-    border: 1px solid #475569;
+    background: linear-gradient(90deg, #272a33, #4a505e 45%, #191b22);
+    border: 1px solid #353a46;
     position: relative;
 }
 .onu-antenna::after {
@@ -2669,43 +2616,43 @@ dialog.onu-search-dialog[open] {
     bottom: 2px;
     height: 6px;
     border-radius: 2px;
-    background: #1e293b;
+    background: #1b1e26;
 }
 .onu-antenna.ant-l1 { transform: rotate(-10deg); transform-origin: bottom center; }
 .onu-antenna.ant-r1 { transform: rotate(10deg); transform-origin: bottom center; }
-.onu-antenna.ant-l2 { height: 24px; transform: rotate(-4deg); transform-origin: bottom center; }
-.onu-antenna.ant-r2 { height: 24px; transform: rotate(4deg); transform-origin: bottom center; }
+.onu-antenna.ant-l2 { height: 22px; transform: rotate(-4deg); transform-origin: bottom center; }
+.onu-antenna.ant-r2 { height: 22px; transform: rotate(4deg); transform-origin: bottom center; }
 
 :root[data-theme=light] .onu-hw-device.shell-zte .onu-antenna,
 :root[data-theme=light] .onu-hw-device.shell-huawei .onu-antenna,
 :root[data-theme=light] .onu-hw-device.shell-fiberhome .onu-antenna {
-    background: linear-gradient(90deg, #cbd5e1, #f8fafc 45%, #94a3b8);
-    border-color: #94a3b8;
+    background: linear-gradient(90deg, #d1d5db, #f9fafb 45%, #9ca3af);
+    border-color: #9ca3af;
 }
 :root[data-theme=light] .onu-hw-device.shell-zte .onu-antenna::after,
 :root[data-theme=light] .onu-hw-device.shell-huawei .onu-antenna::after,
 :root[data-theme=light] .onu-hw-device.shell-fiberhome .onu-antenna::after {
-    background: #94a3b8;
+    background: #9ca3af;
 }
 
 .onu-hw-casing {
     border-radius: 12px;
-    border: 1px solid #334155;
-    background: linear-gradient(180deg, #1e293b 0%, #111827 100%);
-    color: #f1f5f9;
-    overflow: hidden;
-    box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.55);
+    border: 1px solid #2b2f3a;
+    background: linear-gradient(180deg, #1b1e25 0%, #121419 100%);
+    color: #eaedf2;
+    overflow: visible;
+    box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.7);
 }
 :root[data-theme=light] .onu-hw-device.shell-zte .onu-hw-casing,
 :root[data-theme=light] .onu-hw-device.shell-huawei .onu-hw-casing,
 :root[data-theme=light] .onu-hw-device.shell-fiberhome .onu-hw-casing {
-    background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
-    border-color: #cbd5e1;
-    color: #0f172a;
-    box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.22);
+    background: linear-gradient(180deg, #ffffff 0%, #f1f3f6 100%);
+    border-color: #d0d5dd;
+    color: #111318;
+    box-shadow: 0 10px 24px -16px rgba(17, 19, 24, 0.24);
 }
 .onu-hw-device.shell-huawei .onu-hw-casing {
-    border-radius: 16px;
+    border-radius: 15px;
 }
 .onu-hw-device.shell-nokia .onu-hw-casing {
     border-radius: 8px;
@@ -2717,7 +2664,8 @@ dialog.onu-search-dialog[open] {
     justify-content: space-between;
     gap: 10px;
     padding: 10px 14px 8px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
 }
 .onu-hw-branding {
     display: flex;
@@ -2727,9 +2675,9 @@ dialog.onu-search-dialog[open] {
 }
 .onu-hw-logo-mark {
     font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: var(--hw-accent, #38bdf8);
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: var(--hw-accent, var(--cyan));
 }
 .onu-hw-logo-mark.mark-huawei::before {
     content: '● ';
@@ -2752,7 +2700,7 @@ dialog.onu-search-dialog[open] {
     width: 12px;
     height: 3px;
     border-radius: 2px;
-    background: rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.22);
 }
 
 /* Front Live Status LED Strip */
@@ -2762,13 +2710,13 @@ dialog.onu-search-dialog[open] {
     justify-content: space-between;
     gap: 8px;
     padding: 7px 14px;
-    background: rgba(15, 23, 42, 0.35);
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(0, 0, 0, 0.22);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 :root[data-theme=light] .onu-hw-device.shell-zte .onu-hw-led-strip,
 :root[data-theme=light] .onu-hw-device.shell-huawei .onu-hw-led-strip,
 :root[data-theme=light] .onu-hw-device.shell-fiberhome .onu-hw-led-strip {
-    background: rgba(15, 23, 42, 0.04);
+    background: rgba(17, 19, 24, 0.035);
 }
 .onu-led-item {
     display: inline-flex;
@@ -2781,28 +2729,29 @@ dialog.onu-search-dialog[open] {
     font-family: 'JetBrains Mono', monospace;
     font-size: 8px;
     letter-spacing: 0.4px;
-    opacity: 0.68;
+    opacity: 0.65;
 }
 .onu-led-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #475569;
+    background: #3f4450;
 }
-.onu-led-dot.is-green { background: #10b981; }
+.onu-led-dot.is-green { background: #22c55e; }
 .onu-led-dot.is-amber { background: #f59e0b; }
 .onu-led-dot.is-red { background: #ef4444; }
 .onu-led-dot.is-off { opacity: 0.35; }
 
-/* Rear Hardware Backplane: PWR + PON SC/APC + RJ45 LAN1-4 + TEL */
+/* Rear Hardware Backplane */
 .onu-hw-backplane {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 10px;
-    padding: 12px 12px 11px;
-    background: #0b1120;
-    color: #cbd5e1;
+    padding: 13px 14px 12px;
+    border-radius: 0 0 11px 11px;
+    background: #0b0c10;
+    color: #d4d8e0;
 }
 .onu-jack-pwr,
 .onu-jack-pon,
@@ -2819,14 +2768,14 @@ dialog.onu-search-dialog[open] {
     font-family: 'JetBrains Mono', monospace;
     font-size: 8px;
     letter-spacing: 0.4px;
-    color: #94a3b8;
+    color: #888f9e;
 }
 .onu-pwr-ring {
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    border: 2px solid #475569;
-    background: #020617;
+    border: 2px solid #3f4450;
+    background: #060709;
     display: grid;
     place-items: center;
 }
@@ -2834,79 +2783,79 @@ dialog.onu-search-dialog[open] {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #94a3b8;
+    background: #888f9e;
 }
 .onu-sc-apc {
     width: 24px;
     height: 24px;
     border-radius: 4px;
-    background: #064e3b;
-    border: 1.5px solid #10b981;
+    background: #0a2e20;
+    border: 1.5px solid #22c55e;
     display: grid;
     place-items: center;
 }
 .onu-jack-pon.is-los .onu-sc-apc {
-    background: #450a0a;
+    background: #3a1114;
     border-color: #ef4444;
 }
 .onu-sc-core {
     width: 10px;
     height: 10px;
     border-radius: 2px;
-    background: #020617;
-    border: 1px solid rgba(16, 185, 129, 0.65);
+    background: #060709;
+    border: 1px solid rgba(34, 197, 94, 0.55);
 }
-.onu-jack-pon.is-up .onu-sc-core {
-    background: #10b981;
-}
-.onu-jack-pon.is-los .onu-sc-core {
-    background: #ef4444;
-    border-color: #fca5a5;
-}
+.onu-jack-pon.is-up .onu-sc-core { background: #22c55e; }
+.onu-jack-pon.is-los .onu-sc-core { background: #ef4444; border-color: #fca5a5; }
 .onu-rj11-cavity {
     width: 20px;
     height: 20px;
     border-radius: 3px;
-    background: #020617;
-    border: 1.5px solid #475569;
+    background: #060709;
+    border: 1.5px solid #3f4450;
     display: block;
 }
 
-/* Interactive RJ45 LAN Sockets */
+/* Interactive RJ45 LAN Sockets + Hover Popover */
 .onu-rj45-bank {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
     flex: 1;
     flex-wrap: wrap;
+}
+.onu-rj45-wrap {
+    position: relative;
+    display: flex;
 }
 .onu-rj45-port {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 4px 5px 5px;
+    padding: 5px 6px 6px;
     border-radius: 8px;
-    border: 1px solid #1e293b;
-    background: #111a2e;
-    color: #e2e8f0;
-    min-width: 54px;
+    border: 1px solid #222630;
+    background: #13161c;
+    color: #eaedf2;
+    min-width: 62px;
     cursor: pointer;
     transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
-.onu-rj45-port:hover {
-    border-color: #38bdf8;
-    background: #17233d;
+.onu-rj45-port:hover,
+.onu-rj45-port:focus-visible {
+    border-color: var(--cyan);
+    background: #1a1f29;
     transform: translateY(-1px);
 }
 .onu-rj45-port.is-up {
-    border-color: rgba(16, 185, 129, 0.55);
-    background: rgba(16, 185, 129, 0.11);
+    border-color: rgba(34, 197, 94, 0.45);
+    background: rgba(34, 197, 94, 0.08);
 }
 .onu-rj45-port.is-up.is-gigabit {
-    border-color: rgba(56, 189, 248, 0.6);
-    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(46, 196, 166, 0.55);
+    background: rgba(46, 196, 166, 0.1);
 }
 .onu-rj45-port.is-disabled {
     border-color: rgba(239, 68, 68, 0.35);
@@ -2916,8 +2865,8 @@ dialog.onu-search-dialog[open] {
     width: 34px;
     padding: 3px 3px 4px;
     border-radius: 4px;
-    background: #1e293b;
-    border: 1px solid #475569;
+    background: #1e212a;
+    border: 1px solid #3c4252;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -2931,24 +2880,18 @@ dialog.onu-search-dialog[open] {
     width: 5px;
     height: 3px;
     border-radius: 1px;
-    background: #334155;
+    background: #2f3440;
     display: block;
 }
-.onu-rj45-port.is-up .rj-led-link {
-    background: #10b981;
-}
-.onu-rj45-port.is-up.is-gigabit .rj-led-act {
-    background: #38bdf8;
-}
-.onu-rj45-port.is-up:not(.is-gigabit) .rj-led-act {
-    background: #f59e0b;
-}
+.onu-rj45-port.is-up .rj-led-link { background: #22c55e; }
+.onu-rj45-port.is-up.is-gigabit .rj-led-act { background: #2ec4a6; }
+.onu-rj45-port.is-up:not(.is-gigabit) .rj-led-act { background: #f59e0b; }
 .onu-rj45-cavity {
     position: relative;
     height: 18px;
     border-radius: 2px;
-    background: #020617;
-    border: 1px solid #334155;
+    background: #060709;
+    border: 1px solid #2b2f3a;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2960,7 +2903,7 @@ dialog.onu-search-dialog[open] {
     top: 0;
     width: 10px;
     height: 3px;
-    background: #1e293b;
+    background: #1e212a;
     border-radius: 0 0 2px 2px;
 }
 .onu-rj45-pins {
@@ -2987,141 +2930,189 @@ dialog.onu-search-dialog[open] {
     width: 14px;
     height: 9px;
     border-radius: 2px 2px 0 0;
-    background: linear-gradient(180deg, #34d399, #059669);
-    border: 1px solid #6ee7b7;
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    border: 1px solid #86efac;
 }
 .onu-rj45-port.is-gigabit .rj-plug-tab {
-    background: linear-gradient(180deg, #38bdf8, #0284c7);
-    border-color: #7dd3fc;
+    background: linear-gradient(180deg, #2ec4a6, #0f766e);
+    border-color: #5eead4;
 }
 .rj-plug-cable {
     width: 8px;
     height: 5px;
-    background: #94a3b8;
+    background: #888f9e;
 }
 .onu-rj45-port strong {
     font-family: 'JetBrains Mono', monospace;
     font-size: 9px;
     font-weight: 700;
-    color: #f8fafc;
+    color: #eaedf2;
 }
-.onu-rj45-speed {
-    font-size: 8.5px;
-    padding: 1px 5px;
+.onu-rj45-tags {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.onu-rj45-speed,
+.onu-rj45-vlan {
+    font-size: 8px;
+    padding: 1px 4px;
     border-radius: 4px;
     background: rgba(148, 163, 184, 0.14);
-    color: #94a3b8;
+    color: #9ca3af;
     line-height: 1.3;
 }
 .onu-rj45-port.is-up .onu-rj45-speed {
-    background: rgba(16, 185, 129, 0.22);
-    color: #6ee7b7;
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
 }
 .onu-rj45-port.is-up.is-gigabit .onu-rj45-speed {
-    background: rgba(56, 189, 248, 0.22);
-    color: #7dd3fc;
+    background: rgba(46, 196, 166, 0.2);
+    color: #5eead4;
 }
 .onu-rj45-port.is-disabled .onu-rj45-speed {
     background: rgba(239, 68, 68, 0.18);
     color: #fca5a5;
 }
-
-/* Right Side: Live LAN Port Speed Breakdown */
-.onu-hw-ports-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    background: var(--input);
+.onu-rj45-vlan {
+    background: rgba(167, 139, 250, 0.16);
+    color: #c4b5fd;
 }
-.onu-hw-ports-head {
+
+/* Floating Cursor-Hover Popover for LAN Speed + VLAN Mode/Tag/Trunk */
+.onu-port-popover {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: 248px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--text) 16%, var(--line));
+    background: color-mix(in srgb, var(--panel) 94%, var(--text) 6%);
+    color: var(--text);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
+    z-index: 60;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+    text-align: left;
+}
+:root[data-theme=light] .onu-port-popover {
+    background: #ffffff;
+    border-color: #d0d5dd;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.onu-port-popover::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: var(--line);
+}
+.onu-rj45-wrap:hover .onu-port-popover,
+.onu-rj45-wrap:focus-within .onu-port-popover {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+.onu-popover-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 6px;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
     border-bottom: 1px solid var(--line);
 }
-.onu-hw-port-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.onu-hw-port-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-}
-.onu-hw-port-row.is-up {
-    border-color: color-mix(in srgb, var(--green) 32%, var(--line));
-}
-.onu-hw-port-id {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-}
-.onu-hw-port-id strong {
-    display: block;
+.onu-popover-head strong {
     font-size: 12px;
-    font-weight: 620;
-    line-height: 1.25;
+    font-weight: 650;
 }
-.onu-hw-port-id small {
-    display: block;
-    font-size: 10.5px;
-    line-height: 1.3;
-}
-.onu-speed-pill {
+.onu-popover-status {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
-    border-radius: 6px;
+    gap: 5px;
     font-size: 10.5px;
-    font-weight: 650;
-    white-space: nowrap;
-    border: 1px solid var(--line);
-    background: var(--input);
+    font-weight: 550;
     color: var(--muted);
 }
-.onu-speed-pill.tier-gigabit {
-    color: var(--cyan);
-    background: color-mix(in srgb, var(--cyan) 12%, var(--panel));
-    border-color: color-mix(in srgb, var(--cyan) 34%, transparent);
+.onu-popover-status.is-up { color: var(--green); }
+.onu-popover-status.is-disabled { color: var(--red); }
+.onu-popover-kv {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
 }
-.onu-speed-pill.tier-fast {
-    color: var(--green);
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--green) 32%, transparent);
+.onu-popover-kv > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
 }
-.onu-speed-pill.tier-slow {
-    color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 12%, var(--panel));
-    border-color: color-mix(in srgb, var(--amber) 34%, transparent);
+.onu-popover-kv dt {
+    color: var(--muted);
+    flex-shrink: 0;
 }
-.onu-speed-pill.tier-disabled {
-    color: var(--red);
-    background: color-mix(in srgb, var(--red) 10%, var(--panel));
-    border-color: color-mix(in srgb, var(--red) 28%, transparent);
+.onu-popover-kv dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 550;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+.onu-popover-kv dd.tier-gigabit { color: var(--cyan); }
+.onu-popover-kv dd.tier-fast { color: var(--green); }
+.onu-popover-kv dd.tier-slow { color: var(--amber); }
+.onu-popover-kv dd.tier-disabled { color: var(--red); }
+.onu-popover-foot {
+    margin: 8px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    font-size: 10px;
 }
 
-@media (max-width: 820px) {
-    .onu-hw-stage {
-        grid-template-columns: 1fr;
-    }
-}
-@media (max-width: 520px) {
+@media (max-width: 560px) {
     .onu-hw-backplane {
         flex-wrap: wrap;
         justify-content: center;
     }
     .onu-rj45-port {
-        min-width: 48px;
+        min-width: 54px;
+    }
+    .onu-port-popover {
+        width: 215px;
+    }
+    .onu-rj45-wrap:first-child .onu-port-popover {
+        left: 0;
+        transform: translateY(4px);
+    }
+    .onu-rj45-wrap:first-child:hover .onu-port-popover,
+    .onu-rj45-wrap:first-child:focus-within .onu-port-popover {
+        transform: translateY(0);
+    }
+    .onu-rj45-wrap:first-child .onu-port-popover::after {
+        left: 28px;
+    }
+    .onu-rj45-wrap:last-child .onu-port-popover {
+        left: auto;
+        right: 0;
+        transform: translateY(4px);
+    }
+    .onu-rj45-wrap:last-child:hover .onu-port-popover,
+    .onu-rj45-wrap:last-child:focus-within .onu-port-popover {
+        transform: translateY(0);
+    }
+    .onu-rj45-wrap:last-child .onu-port-popover::after {
+        left: auto;
+        right: 28px;
+        margin-left: 0;
     }
 }

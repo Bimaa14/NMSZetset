@@ -191,16 +191,6 @@
                             </div>
                         </div>
 
-                        <div class="olt-mini-rack is-compact" x-show="olt.ports && olt.ports.length" aria-label="Status port PON">
-                            <span class="mini-rack-label" x-text="olt.chassis_type"></span>
-                            <div class="mini-rack-leds">
-                                <template x-for="p in (olt.ports || []).slice(0, 16)" :key="p.id">
-                                    <button type="button" class="mini-port-led" :class="p.online_onu > 0 ? 'led-on' : (p.total_onu > 0 ? 'led-warn' : 'led-idle')" @click.stop="openOltPon(olt, String(p.id))" :title="p.interface_name + ': ' + p.online_onu + '/' + p.total_onu + ' ONU (klik untuk buka PON)'" :aria-label="'Buka ' + p.interface_name + ' (' + p.online_onu + '/' + p.total_onu + ' ONU)'"></button>
-                                </template>
-                            </div>
-                            <span class="mini-rack-more" x-show="(olt.ports || []).length > 16" x-text="'+' + (olt.ports.length - 16)"></span>
-                        </div>
-
                         <div class="compact-card-stats">
                             <div class="compact-stat-line">
                                 <span><strong x-text="olt.onus_count"></strong> ONU</span>

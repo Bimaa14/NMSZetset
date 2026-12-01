@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\Olt\{OltConnectionException, ZteOutputParser, ZteTelnetClient};
+use App\Services\Olt\{OltConnectionException, ZteOnuDetailParser, ZteOutputParser, ZteTelnetClient};
 use Tests\TestCase;
 
 class ZteParserTest extends TestCase
@@ -176,5 +176,55 @@ class ZteParserTest extends TestCase
         $this->assertSame(44.0,$data['memory_usage']);
         $this->assertSame(49.0,$data['temperature']);
         $this->assertSame('7 days, 3 hours',$data['uptime']);
+    }
+
+    public function test_onu_ethernet_parser_attaches_per_port_vlan_mode_trunk_tag_and_services(): void
+    {
+        $ethOutput = <<<'OUT'
+Interface: eth_0/1
+  Admin status:       unlock
+  Operate status:     enable
+  Speed status:       1000M
+  Duplex status:      full
+  Auto negotiation:   enable
+Interface: eth_0/2
+  Admin status:       unlock
+  Operate status:     enable
+  Speed status:       100M
+  Duplex status:      full
+Interface: eth_0/3
+  Admin status:       unlock
+  Operate status:     disable
+Interface: eth_0/4
+  Admin status:       unlock
+  Operate status:     disable
+OUT;
+        $config = <<<'CFG'
+pon-onu-mng gpon-onu_1/1/2:3
+  service internet gemport 1 vlan 100
+  service iptv gemport 2 ethuni eth_0/4 vlan 200 untag
+  vlan port eth_0/1 mode tag vlan 100 pri 2
+  vlan port eth_0/2 mode trunk
+  vlan port eth_0/2 vlan 100,200,300-302
+  vlan port eth_0/2 default-vlan 100
+  vlan port eth_0/3 mode transparent
+!
+CFG;
+        $ports = (new ZteOnuDetailParser)->ethernet($ethOutput, $config);
+        $this->assertCount(4, $ports);
+        $this->assertSame('tag', $ports[0]['vlan_mode']);
+        $this->assertSame(['100'], $ports[0]['vlans']);
+        $this->assertSame(2, $ports[0]['priority']);
+
+        $this->assertSame('trunk', $ports[1]['vlan_mode']);
+        $this->assertSame(['100', '200', '300-302'], $ports[1]['vlans']);
+        $this->assertSame('100', $ports[1]['default_vlan']);
+
+        $this->assertSame('transparent', $ports[2]['vlan_mode']);
+        $this->assertSame([], $ports[2]['vlans']);
+
+        $this->assertSame('untag', $ports[3]['vlan_mode']);
+        $this->assertSame(['200'], $ports[3]['vlans']);
+        $this->assertSame(['iptv'], $ports[3]['services']);
     }
 }
