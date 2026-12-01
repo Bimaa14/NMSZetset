@@ -1,12 +1,18 @@
 @extends('layout')
 @section('body')
-<div x-data="dashboard" @keydown.escape.window.prevent="if($refs.confirmDialog?.open)resolveConfirm(false);else if($refs.onuToolDialog.open)closeOnuTool();else if($refs.trafficDialog.open)closeTraffic();else if($refs.onuDialog.open)closeOnuInspector();else closeModal()" @keydown.ctrl.k.window.prevent="$refs.search.focus()" @keydown.meta.k.window.prevent="$refs.search.focus()">
+<div x-data="dashboard" @click.window="oltMenuId=null;ponOltMenuOpen=false" @keydown.escape.window.prevent="if($refs.confirmDialog?.open)resolveConfirm(false);else if($refs.searchDialog?.open)closeSearchModal();else if($refs.onuToolDialog.open)closeOnuTool();else if($refs.trafficDialog.open)closeTraffic();else if($refs.onuDialog.open)closeOnuInspector();else if(oltMenuId||ponOltMenuOpen){oltMenuId=null;ponOltMenuOpen=false;}else closeModal()" @keydown.ctrl.k.window.prevent="openSearchModal()" @keydown.meta.k.window.prevent="openSearchModal()">
     <a class="skip-link" href="#main">Lewati ke konten</a>
     <header class="site-header">
         <div class="top-row">
             <a class="brand" href="/" aria-label="Dashboard LUMINA NMS"><span class="brand-mark">@include('partials.lumina-logo')</span><span>LUMINA <b>NMS</b><small>OPTICAL NETWORK SYSTEM</small></span></a>
             <div class="topbar-context"><span class="workspace-icon"><i data-lucide="layers-2"></i></span><span x-text="db.tenant.name"></span><i data-lucide="chevron-right"></i><strong x-text="pageLabel()"></strong></div>
-            <div class="header-right"><span class="refresh-state" :class="{'is-refreshing':pollBusy}"><span class="dot" :class="runtimeHealthy?'green':'amber'"></span><span x-text="pollBusy?'Memperbarui…':runtimeHealthy?'Monitoring aktif':'Monitoring tertunda'"></span></span>
+            <div class="header-right">
+                <span class="refresh-state" :class="{'is-refreshing':pollBusy}"><span class="dot" :class="runtimeHealthy?'green':'amber'"></span><span x-text="pollBusy?'Memperbarui…':runtimeHealthy?'Monitoring aktif':'Monitoring tertunda'"></span></span>
+                <button type="button" class="header-search-btn" @click="openSearchModal()" aria-label="Cari ONU di semua OLT (Ctrl+K)">
+                    <i data-lucide="search"></i>
+                    <span>Cari ONU…</span>
+                    <kbd>Ctrl K</kbd>
+                </button>
                 <div class="theme-switch" role="group" aria-label="Tema tampilan">
                     <button @click="setTheme('light')" :class="{active:theme==='light'}" :aria-pressed="theme==='light'" title="Tema Terang" aria-label="Tema Terang"><i data-lucide="sun"></i></button>
                     <button @click="setTheme('dark')" :class="{active:theme==='dark'}" :aria-pressed="theme==='dark'" title="Tema Gelap" aria-label="Tema Gelap"><i data-lucide="moon"></i></button>
@@ -44,74 +50,243 @@
 
     <main id="main" class="main-container">
         <div x-show="activePage==='dashboard'">
-        <div class="page-heading">
-            <div><h1>Dashboard Jaringan</h1><p class="muted">Ringkasan status perangkat OLT, koneksi ONU, dan kualitas redaman optik.</p></div>
-            <div class="workspace-status" x-show="db.demo"><span class="muted small"><span class="dot amber"></span> Lingkungan demo</span></div>
-        </div>
-
         @include('partials.skeleton',['show'=>'!uiReady','boot'=>true])
         <div class="dashboard-content" x-show="uiReady" x-cloak>
-        <section class="search-section" aria-label="Pencarian global ONU">
-            <div class="global-search"><i data-lucide="search"></i><label class="sr-only" for="global-search">Cari ONU berdasarkan nama, SN, deskripsi, atau tag</label><input id="global-search" x-ref="search" x-model.debounce.250ms="query" type="search" autocomplete="off" placeholder="Cari ONU berdasarkan nama, SN, deskripsi, atau tag..."><kbd>Ctrl K</kbd></div>
-            <div class="search-results panel" x-show="query.trim()" x-cloak>
-                <div class="results-heading"><strong>Hasil pencarian ONU <span class="count-pill" x-text="searchTotal"></span></strong><button class="text-button" @click="query=''">Bersihkan</button></div>
-                <div class="table-scroll"><table><thead><tr><th>Pelanggan / Serial Number</th><th>OLT / Interface</th><th>Status</th><th>Redaman RX (dBm)</th><th>Tag</th></tr></thead><tbody><template x-for="onu in filteredOnus" :key="onu.id"><tr class="onu-search-row" @click="inspectOnu(onu)"><td><button type="button" class="text-button onu-search-link" aria-haspopup="dialog" @click.stop="inspectOnu(onu)" x-text="onuDisplayName(onu)"></button><small class="mono" x-text="onu.sn"></small><small x-text="onu.description"></small></td><td><span x-text="oltName(onu.olt_id)"></span><small class="mono" x-text="onu.interface"></small></td><td><span class="status-badge" :class="onu.phase_state==='working'?'online':'offline'" x-text="onu.phase_state==='working'?'Online':'Offline'"></span></td><td class="mono" :class="onu.rx_power <= db.threshold?'red-text':''" x-text="rx(onu.rx_power)"></td><td><template x-for="tag in onu.tags"><span class="tag" x-text="tag.tag_name"></span></template></td></tr></template></tbody></table></div>
-                <p class="muted small" x-show="searchTotal>100">Menampilkan 100 hasil pertama. Persempit kata kunci atau buka menu ONU untuk melihat seluruh daftar.</p><div class="empty-state" x-show="!filteredOnus.length"><i data-lucide="search-x"></i><strong>ONU tidak ditemukan</strong><p>Coba cari berdasarkan nama pelanggan, serial number (SN), deskripsi, atau tag lainnya.</p></div>
+        <section class="compact-summary-section" aria-label="Ringkasan jaringan">
+            <div class="compact-summary-strip">
+                <button type="button" class="panel summary-tile" :class="{'is-alert': (db.summary.degraded_onus ?? 0) > 0}" @click="open('degradation')">
+                    <span class="summary-tile-icon red"><i data-lucide="activity"></i></span>
+                    <span class="summary-tile-body">
+                        <strong>Redaman memburuk</strong>
+                        <span class="summary-tile-meta">
+                            <span :class="(db.summary.degraded_onus ?? 0) > 0 ? 'red-text' : ''" x-text="(db.summary.degraded_onus ?? 0) + ' ONU'"></span>
+                            <span class="muted">&middot; turun &ge; 3 dB</span>
+                        </span>
+                    </span>
+                    <i data-lucide="chevron-right" class="summary-tile-chevron"></i>
+                </button>
+
+                <button type="button" class="panel summary-tile" :class="{'is-alert': (db.power_summary?.down ?? 0) > 0, 'is-warn': !(db.power_summary?.down ?? 0) && (db.power_summary?.warning ?? 0) > 0}" @click="showPage('power')">
+                    <span class="summary-tile-icon" :class="(db.power_summary?.down ?? 0) > 0 ? 'red' : (db.power_summary?.warning ?? 0) > 0 ? 'amber' : 'green'"><i data-lucide="zap"></i></span>
+                    <span class="summary-tile-body">
+                        <strong>Monitoring ONU</strong>
+                        <span class="summary-tile-meta">
+                            <template x-if="(db.power_summary?.total ?? 0) === 0">
+                                <span class="muted">Belum ada target</span>
+                            </template>
+                            <template x-if="(db.power_summary?.down ?? 0) > 0">
+                                <span><span class="red-text" x-text="db.power_summary.down + ' gangguan'"></span><span class="muted" x-show="(db.power_summary.down_names || []).length" x-text="' · ' + (db.power_summary.down_names || [])[0]"></span></span>
+                            </template>
+                            <template x-if="(db.power_summary?.total ?? 0) > 0 && !(db.power_summary?.down ?? 0)">
+                                <span><span class="green-text" x-text="(db.power_summary?.up ?? 0) + '/' + (db.power_summary?.total ?? 0) + ' normal'"></span><span class="amber-text" x-show="(db.power_summary?.warning ?? 0) > 0" x-text="' · ' + db.power_summary.warning + ' peringatan'"></span></span>
+                            </template>
+                        </span>
+                    </span>
+                    <i data-lucide="chevron-right" class="summary-tile-chevron"></i>
+                </button>
+
+                <button type="button" class="panel summary-tile" @click="equipmentOpen=!equipmentOpen" :aria-expanded="equipmentOpen" aria-controls="equipment-details">
+                    <span class="summary-tile-icon cyan"><i data-lucide="server-cog"></i></span>
+                    <span class="summary-tile-body">
+                        <strong>Ringkasan perangkat</strong>
+                        <span class="summary-tile-meta">
+                            <span x-text="db.summary.total_onus + ' ONU'"></span>
+                            <span class="amber-text" x-show="offlineOnusTotal > 0" x-text="'· ' + offlineOnusTotal + ' offline'"></span>
+                            <span class="red-text" x-show="(db.summary.los_onus ?? 0) > 0" x-text="'· ' + db.summary.los_onus + ' LOS'"></span>
+                        </span>
+                    </span>
+                    <i data-lucide="chevron-down" class="chevron summary-tile-chevron" :class="{'rotated':equipmentOpen}"></i>
+                </button>
+
+                <button type="button" class="panel summary-tile summary-tile-plan" x-show="db.subscription" @click="open('upgrade')">
+                    <span class="summary-tile-icon amber"><i data-lucide="layers-2"></i></span>
+                    <span class="summary-tile-body">
+                        <strong x-text="db.olts.length + '/' + db.tenant.olt_quota + ' OLT'"></strong>
+                        <span class="summary-tile-meta">
+                            <span class="muted" x-text="'Paket ' + db.tenant.plan_type + ' · ' + expiry"></span>
+                        </span>
+                    </span>
+                    <span class="summary-tile-link">Info &rsaquo;</span>
+                </button>
+
+                <button type="button" class="panel summary-tile" x-show="!db.subscription" @click="statusFilter = onlineOlts.length < db.olts.length ? 'Offline' : 'all'">
+                    <span class="summary-tile-icon" :class="onlineOlts.length < db.olts.length ? 'amber' : 'green'"><i data-lucide="thermometer"></i></span>
+                    <span class="summary-tile-body">
+                        <strong>Status &amp; suhu OLT</strong>
+                        <span class="summary-tile-meta">
+                            <span :class="onlineOlts.length < db.olts.length ? 'amber-text' : 'green-text'" x-text="onlineOlts.length + '/' + db.olts.length + ' online'"></span>
+                            <span class="muted" x-show="warmestOltTemp != null" x-text="'· maks ' + warmestOltTemp + ' °C'"></span>
+                            <span class="muted" x-show="warmestOltTemp == null" x-text="'· ' + portCount + ' port PON'"></span>
+                        </span>
+                    </span>
+                </button>
+            </div>
+
+            <div id="equipment-details" class="equipment-grid compact-kpi-drawer" x-show="equipmentOpen" x-cloak>
+                <button type="button" class="equipment-stat stat-card-olt" @click="statusFilter='all'" aria-label="Lihat semua OLT"><span class="stat-symbol cyan"><i data-lucide="server"></i></span><div><span class="muted small">Total OLT</span><strong x-text="db.olts.length"></strong></div><span class="stat-note"><span class="dot green"></span><span x-text="onlineOlts.length+' online'"></span></span></button>
+                <button type="button" class="equipment-stat stat-card-slot" @click="open('equipment')" aria-label="Lihat card dan slot semua OLT"><span class="stat-symbol purple"><i data-lucide="cpu"></i></span><div><span class="muted small">Card / Slot</span><strong x-text="slotCount"></strong></div><span class="stat-note"><span class="dot purple-dot"></span><span x-text="portCount+' port PON'"></span></span></button>
+                <button type="button" class="equipment-stat stat-card-online" @click="open('onus');onuStatus='working'" aria-label="Lihat ONU online semua OLT"><span class="stat-symbol green"><i data-lucide="radio-tower"></i></span><div><span class="muted small">ONU Online</span><strong x-text="db.summary.online_onus"></strong></div><span class="stat-note"><span class="dot green"></span><span x-text="'dari '+db.summary.total_onus+' ONU'"></span></span></button>
+                <button type="button" class="equipment-stat stat-card-offline" @click="open('onus');onuStatus='nonworking'" aria-label="Lihat semua ONU yang tidak online"><span class="stat-symbol amber"><i data-lucide="unplug"></i></span><div><span class="muted small">Tidak Online</span><strong class="amber-text" x-text="offlineOnusTotal"></strong></div><span class="stat-note"><span class="dot amber"></span><span>Perlu pemeriksaan</span></span></button>
+                <button type="button" class="equipment-stat equipment-stat-loss stat-card-loss" :class="{'has-loss-alert': (db.summary.los_onus ?? 0) > 0}" @click="open('onus');onuStatus='los'" aria-label="Lihat ONU LOS dari semua OLT"><span class="stat-symbol red"><i data-lucide="alert-triangle"></i></span><div><span class="muted small">ONU LOS</span><strong class="red-text" x-text="db.summary.los_onus ?? 0"></strong></div><span class="stat-note">Lihat semua LOS <i data-lucide="arrow-right"></i></span></button>
             </div>
         </section>
 
-        <section class="overview-stack" aria-label="Ringkasan jaringan">
-            <div class="panel equipment-panel">
-                <button class="overview-bar" @click="equipmentOpen=!equipmentOpen" :aria-expanded="equipmentOpen" aria-controls="equipment-details"><span class="bar-icon cyan"><i data-lucide="server-cog"></i></span><strong>Ringkasan Perangkat OLT &amp; ONU</strong><span class="bar-time">diperbarui <span x-text="db.equipment_updated_at || '—'"></span></span><i data-lucide="chevron-down" class="chevron" :class="{'rotated':equipmentOpen}"></i></button>
-                <div id="equipment-details" class="equipment-grid" x-show="equipmentOpen">
-                    <button type="button" class="equipment-stat stat-card-olt" @click="statusFilter='all';query='';$nextTick(() => document.getElementById('olt-title').scrollIntoView({block:'center'}))" aria-label="Lihat semua OLT"><span class="stat-symbol cyan"><i data-lucide="server"></i></span><div><span class="muted small">Total Perangkat OLT</span><strong x-text="db.olts.length"></strong></div><span class="stat-note"><span class="dot green"></span><span x-text="onlineOlts.length+' online'"></span></span></button>
-                    <button type="button" class="equipment-stat stat-card-slot" @click="open('equipment')" aria-label="Lihat card dan slot semua OLT"><span class="stat-symbol purple"><i data-lucide="cpu"></i></span><div><span class="muted small">Card / Slot Aktif</span><strong x-text="slotCount"></strong></div><span class="stat-note"><span class="dot purple-dot"></span><span x-text="portCount+' port PON'"></span></span></button>
-                    <button type="button" class="equipment-stat stat-card-online" @click="open('onus');onuStatus='working'" aria-label="Lihat ONU online semua OLT"><span class="stat-symbol green"><i data-lucide="radio-tower"></i></span><div><span class="muted small">ONU Online</span><strong x-text="db.summary.online_onus"></strong></div><span class="stat-note"><span class="dot green"></span><span x-text="'dari '+db.summary.total_onus+' ONU'"></span></span></button>
-                    <button type="button" class="equipment-stat stat-card-offline" @click="open('onus');onuStatus='nonworking'" aria-label="Lihat semua ONU yang tidak online"><span class="stat-symbol amber"><i data-lucide="unplug"></i></span><div><span class="muted small">ONU Tidak Online</span><strong class="amber-text" x-text="db.summary.total_onus-db.summary.online_onus"></strong></div><span class="stat-note"><span class="dot amber"></span><span>Perlu pemeriksaan</span></span></button>
-                    <button type="button" class="equipment-stat equipment-stat-loss stat-card-loss" :class="{'has-loss-alert': (db.summary.los_onus ?? 0) > 0}" @click="open('onus');onuStatus='los'" aria-label="Lihat ONU LOS dari semua OLT"><span class="stat-symbol red"><i data-lucide="alert-triangle"></i></span><div><span class="muted small">ONU LOS</span><strong class="red-text" x-text="db.summary.los_onus ?? 0"></strong></div><span class="stat-note">Lihat semua LOS <i data-lucide="arrow-right"></i></span></button>
+        <section class="olts-section" aria-labelledby="olt-title">
+            <div class="section-heading compact-section-heading">
+                <div class="section-title">
+                    <i data-lucide="server" class="muted"></i>
+                    <h1 id="olt-title">Daftar OLT</h1>
+                    <span class="count-pill" x-text="db.olts.length"></span>
+                    <span class="live-inline-note muted small" x-show="db.demo"><span class="dot amber"></span> Demo</span>
+                    <span class="live-inline-note amber-text small" x-show="liveError" x-text="liveError"></span>
+                </div>
+                <div class="section-actions">
+                    <div class="olt-view-switch" role="group" aria-label="Tampilan daftar OLT">
+                        <button type="button" :class="{selected: oltViewMode==='cards'}" @click="setOltView('cards')" :aria-pressed="oltViewMode==='cards'"><i data-lucide="layout-grid"></i><span>Kartu</span></button>
+                        <button type="button" :class="{selected: oltViewMode==='list'}" @click="setOltView('list')" :aria-pressed="oltViewMode==='list'"><i data-lucide="list"></i><span>Daftar</span></button>
+                    </div>
+                    <button type="button" class="btn secondary" @click="open('maps')" x-show="db.permissions.maps"><i data-lucide="map"></i><span>Peta FTTH</span></button>
+                    <button type="button" class="btn primary" @click="addOlt()" x-show="db.permissions.manage"><i data-lucide="plus"></i><span>Tambah OLT</span></button>
                 </div>
             </div>
-            <button class="panel overview-bar degradation-bar" @click="open('degradation')"><span class="bar-icon red"><i data-lucide="activity"></i></span><strong>Redaman Memburuk</strong><span class="alert-count" x-text="db.summary.degraded_onus"></span><span class="degradation-description">ONU turun sinyal ≥ 3 dB (berisiko putus)</span><span class="bar-time">dihitung <span x-text="db.optical_calculated_at || '—'"></span></span><span class="detail-link">Lihat detail<i data-lucide="arrow-right"></i></span></button>
-            <button class="panel overview-bar power-overview-bar" :class="{'is-down': (db.power_summary?.down ?? 0) > 0}" x-show="(db.power_summary?.total ?? 0) > 0" @click="showPage('power')"><span class="bar-icon" :class="(db.power_summary?.down ?? 0) > 0 ? 'red' : 'green'"><i data-lucide="activity"></i></span><strong>Monitoring ONU</strong><span class="power-pill" :class="(db.power_summary?.down ?? 0) > 0 ? 'is-down' : 'is-up'" x-text="(db.power_summary?.down ?? 0) > 0 ? db.power_summary.down + ' Gangguan' : (db.power_summary?.up ?? 0) + '/' + (db.power_summary?.total ?? 0) + ' Normal'"></span><span class="degradation-description" x-text="(db.power_summary?.down ?? 0) > 0 ? ('Gangguan: ' + (db.power_summary.down_names || []).join(', ')) : 'Semua target Ping & ONU normal'"></span><span class="detail-link">Buka halaman<i data-lucide="arrow-right"></i></span></button>
-        </section>
 
-        <p class="small muted live-summary">Pembaruan otomatis: status setiap {{ (int) ceil(config('olt.state_interval') / 60) }} menit &middot; optik setiap {{ (int) ceil(config('olt.optical_interval') / 60) }} menit <span class="amber-text" x-show="liveError" x-text="'· ' + liveError"></span></p>
-        <section class="olts-section" aria-labelledby="olt-title">
-            <div class="section-heading"><div class="section-title"><h2 id="olt-title">Daftar OLT</h2><span class="count-pill" x-text="db.olts.length"></span></div><div class="section-actions"><button class="btn secondary" @click="open('maps')" x-show="db.permissions.maps"><i data-lucide="map"></i>Peta FTTH</button><button class="btn primary" @click="addOlt()" x-show="db.permissions.manage"><i data-lucide="plus"></i>Tambah OLT</button></div></div>
-            <div class="olt-toolbar"><div class="filter-tabs" role="group" aria-label="Filter status OLT"><button :class="{selected:statusFilter==='all'}" @click="statusFilter='all'" :aria-pressed="statusFilter==='all'">Semua OLT<span x-text="db.olts.length"></span></button><button :class="{selected:statusFilter==='Online'}" @click="statusFilter='Online'" :aria-pressed="statusFilter==='Online'"><span class="dot green"></span>Online<span x-text="onlineOlts.length"></span></button><button :class="{selected:statusFilter==='Offline'}" @click="statusFilter='Offline'" :aria-pressed="statusFilter==='Offline'"><span class="dot gray"></span>Offline<span x-text="db.olts.length-onlineOlts.length"></span></button></div><label class="sort-label">Urutkan:<select x-model="sort"><option value="default">Urutan bawaan</option><option value="name">Nama A–Z</option><option value="onu">ONU terbanyak</option></select></label></div>
-            <div class="olt-grid">
+            <div class="olt-toolbar compact-olt-toolbar">
+                <div class="filter-tabs" role="group" aria-label="Filter status OLT">
+                    <button type="button" :class="{selected:statusFilter==='all'}" @click="statusFilter='all'" :aria-pressed="statusFilter==='all'">Semua OLT <span x-text="db.olts.length"></span></button>
+                    <button type="button" :class="{selected:statusFilter==='Online'}" @click="statusFilter='Online'" :aria-pressed="statusFilter==='Online'"><span class="dot green"></span>Online <span x-text="onlineOlts.length"></span></button>
+                    <button type="button" :class="{selected:statusFilter==='Offline'}" @click="statusFilter='Offline'" :aria-pressed="statusFilter==='Offline'"><span class="dot gray"></span>Offline <span x-text="db.olts.length-onlineOlts.length"></span></button>
+                </div>
+                <div class="olt-toolbar-right">
+                    <span class="small muted live-sync-hint">Auto {{ (int) ceil(config('olt.state_interval') / 60) }}m &middot; optik {{ (int) ceil(config('olt.optical_interval') / 60) }}m</span>
+                    <label class="sort-label">Urutkan:<select x-model="sort"><option value="default">Urutan bawaan</option><option value="name">Nama A–Z</option><option value="onu">ONU terbanyak</option></select></label>
+                </div>
+            </div>
+
+            <div class="olt-grid compact-olt-grid" x-show="oltViewMode==='cards'">
                 <template x-for="(olt,cardIndex) in visibleOlts" :key="olt.id">
-                    <article class="olt-card" :class="{'olt-card-online':olt.status==='Online','olt-card-offline':olt.status!=='Online','olt-card-error':!!olt.last_connection_error}" :aria-label="olt.name" :style="'--card-index:'+cardIndex" @click="if(!$event.target.closest('button'))open('onus',olt)">
-                        <div class="card-header"><span class="device-icon"><i data-lucide="server"></i></span><div class="card-shortcuts"><button class="icon-button" @click="editOlt(olt)" x-show="db.permissions.manage" :aria-label="'Edit '+olt.name" title="Edit OLT"><i data-lucide="pencil"></i></button><button type="button" class="icon-button cli-shortcut" @click.stop="openCli(olt)" x-show="db.permissions.cli && supportsFeature(olt,'cli')" :aria-label="'Web CLI '+olt.name" title="Web CLI"><i data-lucide="terminal"></i></button></div></div>
-                        <h3 x-text="olt.name"></h3><p class="card-location"><i data-lucide="map-pin"></i><span x-text="olt.location||'Lokasi belum diatur'"></span></p>
-                        <div class="card-connection"><span class="status-badge" :class="olt.status==='Online'?'online':'offline'"><span class="dot" :class="olt.last_connection_error?'red':olt.status==='Online'?'green':'gray'"></span><span x-text="olt.status+' ('+olt.chassis_type+')'"></span></span><span class="ip-address"><i data-lucide="ethernet-port"></i><span x-text="olt.ip_address+':'+olt.telnet_port"></span></span></div>
-                        <div class="olt-mini-rack" x-show="olt.ports && olt.ports.length" aria-hidden="true">
+                    <article class="olt-card compact-olt-card" :class="{'olt-card-online':olt.status==='Online','olt-card-offline':olt.status!=='Online','olt-card-error':!!olt.last_connection_error,'is-menu-open':oltMenuId===olt.id}" :aria-label="olt.name" :style="'--card-index:'+cardIndex" @click="if(!$event.target.closest('button,.olt-dropdown-menu'))openOltPon(olt)">
+                        <div class="compact-card-top">
+                            <span class="compact-device-icon" :class="olt.last_connection_error?'is-error':olt.status==='Online'?'is-online':'is-offline'"><i data-lucide="server"></i></span>
+                            <div class="compact-card-identity">
+                                <h3 x-text="olt.name" :title="olt.name"></h3>
+                                <div class="compact-card-sub">
+                                    <span class="status-badge compact-status" :class="olt.status==='Online'?'online':'offline'">
+                                        <span class="dot" :class="olt.last_connection_error?'red':olt.status==='Online'?'green':'gray'"></span>
+                                        <span x-text="olt.status + ' ' + olt.chassis_type"></span>
+                                    </span>
+                                    <span class="mono compact-ip" x-text="olt.ip_address + ':' + olt.telnet_port"></span>
+                                </div>
+                            </div>
+                            <div class="olt-menu-anchor">
+                                <button type="button" class="icon-button compact-more-btn" @click.stop="oltMenuId = oltMenuId === olt.id ? null : olt.id" :aria-expanded="oltMenuId===olt.id" :aria-label="'Menu aksi ' + olt.name" title="Aksi lainnya">
+                                    <i data-lucide="more-vertical"></i>
+                                </button>
+                                <div class="olt-dropdown-menu" x-show="oltMenuId===olt.id" x-cloak @click.stop>
+                                    <button type="button" @click="oltMenuId=null; open('view', olt)"><i data-lucide="eye"></i><span>Detail Sistem</span></button>
+                                    <button type="button" x-show="db.permissions.manage" @click="oltMenuId=null; editOlt(olt)"><i data-lucide="pencil"></i><span>Edit OLT</span></button>
+                                    <button type="button" x-show="db.permissions.cli && supportsFeature(olt,'cli')" @click="oltMenuId=null; openCli(olt)"><i data-lucide="terminal"></i><span>Web CLI</span></button>
+                                    <button type="button" x-show="db.permissions.manage && db.permissions.cli && olt.connection_mode==='real' && supportsFeature(olt,'backup')" @click="oltMenuId=null; open('backups', olt)"><i data-lucide="layers-2"></i><span>Backup</span></button>
+                                    <button type="button" class="is-danger" x-show="db.permissions.manage" @click="oltMenuId=null; open('delete', olt)"><i data-lucide="trash-2"></i><span>Hapus OLT</span></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="olt-mini-rack is-compact" x-show="olt.ports && olt.ports.length" aria-label="Status port PON">
                             <span class="mini-rack-label" x-text="olt.chassis_type"></span>
                             <div class="mini-rack-leds">
                                 <template x-for="p in (olt.ports || []).slice(0, 16)" :key="p.id">
-                                    <span class="mini-port-led" :class="p.online_onu > 0 ? 'led-on' : (p.total_onu > 0 ? 'led-warn' : 'led-idle')" :title="p.interface_name + ': ' + p.online_onu + '/' + p.total_onu + ' ONU'"></span>
+                                    <button type="button" class="mini-port-led" :class="p.online_onu > 0 ? 'led-on' : (p.total_onu > 0 ? 'led-warn' : 'led-idle')" @click.stop="openOltPon(olt, String(p.id))" :title="p.interface_name + ': ' + p.online_onu + '/' + p.total_onu + ' ONU (klik untuk buka PON)'" :aria-label="'Buka ' + p.interface_name + ' (' + p.online_onu + '/' + p.total_onu + ' ONU)'"></button>
                                 </template>
                             </div>
                             <span class="mini-rack-more" x-show="(olt.ports || []).length > 16" x-text="'+' + (olt.ports.length - 16)"></span>
                         </div>
-                        <div class="card-telemetry"><div><span class="muted">ONU online</span><strong><span x-text="olt.online_onu"></span><span class="muted" x-text="' / '+olt.onus_count"></span></strong></div><div class="onu-track"><span :style="'width:'+(olt.onus_count?olt.online_onu/olt.onus_count*100:0)+'%'"></span></div><span class="port-count"><i data-lucide="git-fork"></i><span x-text="olt.ports_count+' port'"></span></span></div>
-                        <p class="muted small" style="padding:0 22px" x-show="olt.connection_mode==='real' && supportsFeature(olt,'traffic')" x-text="trafficCoverageLabel(olt)"></p><div class="card-actions"><button class="action view" @click="open('view',olt)" title="Lihat detail sistem OLT"><i data-lucide="eye"></i>Detail</button><button class="action port" @click="open('ports',olt)" title="Lihat daftar port PON"><i data-lucide="git-fork"></i>Port</button><button class="action sync" @click="sync(olt)" :disabled="syncing.includes(olt.id)" x-show="db.permissions.operate" title="Sinkronkan data terbaru dari OLT"><i data-lucide="refresh-cw" :class="{'spinning':syncing.includes(olt.id)}"></i><span x-text="syncing.includes(olt.id)?'Proses…':'Sinkron'"></span></button><button class="action onu" @click="open('onus',olt)" title="Lihat daftar ONU pada OLT ini"><i data-lucide="router"></i>ONU</button><button class="action delete" @click="open('delete',olt)" x-show="db.permissions.manage" title="Hapus OLT dari dashboard"><i data-lucide="trash-2"></i>Hapus</button></div>
-                        <template x-if="visibleOperation(olt)"><div class="operation-progress" :class="{'red-text':visibleOperation(olt).status==='failed'}"><div><span x-text="visibleOperation(olt).current_step"></span><span x-show="isActive(visibleOperation(olt))" x-text="visibleOperation(olt).progress+'%'"></span></div><button class="text-button" x-show="visibleOperation(olt).status==='queued'&&db.permissions.operate" @click="cancelOperation(olt)">Batalkan antrean</button><progress x-show="isActive(visibleOperation(olt))" max="100" :value="visibleOperation(olt).progress" :aria-label="'Progres '+olt.name"></progress></div></template>
-                        <button class="provision-shortcut text-button" @click="open('provision',olt)" x-show="db.permissions.operate && supportsFeature(olt,'provision')"><i data-lucide="plus"></i>Pasang ONU</button>
-                        <div class="card-footer"><span x-text="olt.last_connection_error ? 'Koneksi gagal · data terakhir dipertahankan' : olt.last_sync_at ? 'Sinkron terakhir '+time(olt.last_sync_at) : 'Belum pernah sinkronisasi'"></span><span class="device-family" x-text="olt.connection_mode==='real'?'FISIK':'SIMULATOR'"></span></div>
+
+                        <div class="compact-card-stats">
+                            <div class="compact-stat-line">
+                                <span><strong x-text="olt.onus_count"></strong> ONU</span>
+                                <span class="amber-text" x-show="(olt.onus_count - olt.online_onu) > 0">&middot; <strong x-text="olt.onus_count - olt.online_onu"></strong> offline</span>
+                                <span class="red-text" x-show="(olt.los_onu ?? 0) > 0">&middot; <strong x-text="olt.los_onu"></strong> LOS</span>
+                            </div>
+                            <div class="compact-stat-line secondary-line">
+                                <span x-show="(olt.dying_gasp_onu ?? 0) > 0" class="muted"><strong x-text="olt.dying_gasp_onu"></strong> dying gasp</span>
+                                <span x-show="!(olt.dying_gasp_onu ?? 0) && !olt.last_connection_error" class="muted" x-text="olt.online_onu + ' online · ' + olt.ports_count + ' port'"></span>
+                                <span x-show="olt.last_connection_error" class="red-text">Koneksi gagal &middot; data terakhir</span>
+                            </div>
+                            <div class="onu-track compact-onu-track"><span :style="'width:'+(olt.onus_count?Math.round(olt.online_onu/olt.onus_count*100):0)+'%'"></span></div>
+                        </div>
+
+                        <template x-if="visibleOperation(olt)">
+                            <div class="operation-progress compact-op-progress" :class="{'red-text':visibleOperation(olt).status==='failed'}">
+                                <div><span x-text="visibleOperation(olt).current_step"></span><span x-show="isActive(visibleOperation(olt))" x-text="visibleOperation(olt).progress+'%'"></span></div>
+                                <progress x-show="isActive(visibleOperation(olt))" max="100" :value="visibleOperation(olt).progress" :aria-label="'Progres '+olt.name"></progress>
+                            </div>
+                        </template>
+
+                        <div class="compact-card-actions">
+                            <button type="button" class="compact-btn-open" @click.stop="openOltPon(olt)">Buka</button>
+                            <button type="button" class="compact-btn-ghost" @click.stop="open('ports', olt)" title="Daftar Port PON"><i data-lucide="git-fork"></i><span>Port</span></button>
+                            <button type="button" class="compact-btn-ghost" x-show="db.permissions.operate" @click.stop="sync(olt)" :disabled="syncing.includes(olt.id)" title="Sinkronkan data OLT"><i data-lucide="refresh-cw" :class="{'spinning':syncing.includes(olt.id)}"></i><span x-text="syncing.includes(olt.id)?'Proses':'Sync'"></span></button>
+                            <button type="button" class="compact-btn-ghost" x-show="db.permissions.operate && supportsFeature(olt,'provision')" @click.stop="open('provision', olt)" title="Pasang ONU baru"><i data-lucide="plus"></i><span>ONU</span></button>
+                            <button type="button" class="compact-btn-ghost" x-show="!db.permissions.operate || !supportsFeature(olt,'provision')" @click.stop="open('view', olt)" title="Detail Sistem OLT"><i data-lucide="eye"></i><span>Detail</span></button>
+                        </div>
                     </article>
                 </template>
             </div>
-            <div class="empty-state panel" x-show="!visibleOlts.length"><i data-lucide="server-off"></i><strong>Tidak ada OLT <span x-text="statusFilter==='all'?'':statusFilter.toLowerCase()"></span></strong><p x-text="!db.olts.length ? 'Perangkat OLT akan muncul di sini setelah ditambahkan.' : (query.trim() ? 'Tidak ada OLT dengan ONU yang cocok dengan pencarian Anda.' : 'Tidak ada OLT yang sesuai dengan filter status saat ini.')"></p><button class="btn secondary" x-show="db.olts.length > 0" @click="statusFilter='all';query=''">Tampilkan semua OLT</button><button class="btn primary" x-show="!db.olts.length && db.permissions.manage" @click="addOlt()">Tambah OLT</button></div>
+
+            <div class="table-scroll power-table-wrap is-fullpage" x-show="oltViewMode==='list' && visibleOlts.length" x-cloak>
+                <table class="power-table">
+                    <thead>
+                        <tr>
+                            <th>Perangkat OLT</th>
+                            <th>Status &amp; Model</th>
+                            <th>Alamat IP</th>
+                            <th>ONU Online / Total</th>
+                            <th>Offline / LOS</th>
+                            <th>Port</th>
+                            <th style="text-align:right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="olt in visibleOlts" :key="'row-' + olt.id">
+                            <tr>
+                                <td>
+                                    <button type="button" class="text-button onu-name-link" @click="openOltPon(olt)" x-text="olt.name"></button>
+                                    <small class="muted" x-text="olt.location || (olt.last_sync_at ? 'Sinkron ' + time(olt.last_sync_at) : 'Belum sinkron')"></small>
+                                </td>
+                                <td>
+                                    <span class="status-badge" :class="olt.status==='Online'?'online':'offline'">
+                                        <span class="dot" :class="olt.last_connection_error?'red':olt.status==='Online'?'green':'gray'"></span>
+                                        <span x-text="olt.status + ' (' + olt.chassis_type + ')'"></span>
+                                    </span>
+                                </td>
+                                <td class="mono" x-text="olt.ip_address + ':' + olt.telnet_port"></td>
+                                <td class="mono"><strong class="green-text" style="display:inline" x-text="olt.online_onu"></strong> <span class="muted" x-text="'/ ' + olt.onus_count"></span></td>
+                                <td class="mono">
+                                    <span class="amber-text" x-text="(olt.onus_count - olt.online_onu) + ' off'"></span>
+                                    <span class="red-text" x-show="(olt.los_onu ?? 0) > 0" x-text="' · ' + olt.los_onu + ' LOS'"></span>
+                                </td>
+                                <td class="mono" x-text="olt.ports_count"></td>
+                                <td>
+                                    <div class="row-actions power-row-actions">
+                                        <button type="button" class="btn secondary" style="min-height:30px;padding:4px 10px;font-size:11px" @click="openOltPon(olt)">Buka</button>
+                                        <button type="button" class="icon-button" @click="open('ports', olt)" title="Port PON"><i data-lucide="git-fork"></i></button>
+                                        <button type="button" class="icon-button" x-show="db.permissions.operate" @click="sync(olt)" :disabled="syncing.includes(olt.id)" title="Sinkron"><i data-lucide="refresh-cw" :class="{'spinning':syncing.includes(olt.id)}"></i></button>
+                                        <button type="button" class="icon-button" @click="open('view', olt)" title="Detail Sistem"><i data-lucide="eye"></i></button>
+                                        <button type="button" class="icon-button" x-show="db.permissions.manage" @click="editOlt(olt)" title="Edit OLT"><i data-lucide="pencil"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state panel" x-show="!visibleOlts.length"><i data-lucide="server-off"></i><strong>Tidak ada OLT <span x-text="statusFilter==='all'?'':statusFilter.toLowerCase()"></span></strong><p x-text="!db.olts.length ? 'Perangkat OLT akan muncul di sini setelah ditambahkan.' : 'Tidak ada OLT yang sesuai dengan filter status saat ini.'"></p><button class="btn secondary" x-show="db.olts.length > 0" @click="statusFilter='all'">Tampilkan semua OLT</button><button class="btn primary" x-show="!db.olts.length && db.permissions.manage" @click="addOlt()">Tambah OLT</button></div>
             <div class="grid-caption"><span>Menampilkan <strong x-text="visibleOlts.length"></strong> dari <span x-text="db.olts.length"></span> perangkat</span><span><i data-lucide="lock-keyhole"></i>Workspace terisolasi</span></div>
         </section>
-        <section class="quota-banner" x-show="db.subscription" aria-label="Kuota langganan OLT">
-            <span class="quota-icon"><i data-lucide="layers-2"></i></span><div class="quota-plan"><strong>Paket <span x-text="db.tenant.plan_type"></span><span class="premium-label" x-show="db.tenant.plan_type==='Premium'">PREMIUM</span></strong><span class="muted small">Alokasi kapasitas perangkat OLT workspace.</span></div>
-            <div class="quota-details"><div><span class="muted small">Kapasitas paket</span><strong><span x-text="db.tenant.olt_quota"></span> OLT</strong></div><div><span class="muted small">Aktif hingga</span><strong x-text="expiry"></strong></div><div class="quota-usage"><div><span class="muted small">Kuota terpakai</span><strong><span x-text="db.olts.length"></span><span class="muted">/<span x-text="db.tenant.olt_quota"></span></span></strong></div><div class="progress-track"><span :style="'width:'+Math.min(100,db.olts.length/db.tenant.olt_quota*100)+'%'"></span></div></div></div>
-            <button class="btn upgrade" @click="open('upgrade')" x-show="db.permissions.subscription"><i data-lucide="zap"></i>Info Paket<i data-lucide="arrow-up-right"></i></button>
-        </section>
         </div>
         </div>
+        @include('partials.olt-pon-view')
         <div class="notice danger" x-show="!modal && error" x-cloak role="alert" x-text="error"></div>
         <div x-show="!modal" x-cloak>@include('partials.confirm-action')</div>
         <div x-show="activePage==='power'" x-cloak>
@@ -171,7 +346,7 @@
                         </div>
                         <div class="rack-slots-grid" x-show="selected.ports && selected.ports.length">
                             <template x-for="(port, pIdx) in selected.ports" :key="port.id">
-                                <button type="button" class="sfp-cage" :class="port.online_onu > 0 ? 'sfp-active' : (port.total_onu > 0 ? 'sfp-warn' : 'sfp-empty')" @click="open('onus', selected); portFilter = String(port.id)" :title="port.interface_name + ' — ' + port.online_onu + ' online / ' + port.total_onu + ' total ONU'">
+                                <button type="button" class="sfp-cage" :class="port.online_onu > 0 ? 'sfp-active' : (port.total_onu > 0 ? 'sfp-warn' : 'sfp-empty')" @click="openOltPon(selected, String(port.id))" :title="port.interface_name + ' — ' + port.online_onu + ' online / ' + port.total_onu + ' total ONU'">
                                     <span class="sfp-led"></span>
                                     <span class="sfp-num" x-text="pIdx + 1"></span>
                                     <small class="sfp-count" x-text="port.online_onu + '/' + port.total_onu"></small>
@@ -183,7 +358,7 @@
                 </div>
             </template>
             <template x-if="['info','view'].includes(modal) && selected"><div><div class="detail-metrics"><div><i data-lucide="cpu"></i><span>CPU</span><strong x-text="selected.cpu == null ? '—' : selected.cpu+'%'"></strong></div><div><i data-lucide="thermometer"></i><span>Suhu</span><strong x-text="selected.temperature == null ? '—' : selected.temperature+' °C'"></strong></div><div><i data-lucide="clock-3"></i><span>Uptime</span><strong x-text="selected.uptime||'—'"></strong></div></div><dl class="detail-list"><div><dt>IP &amp; Port Koneksi</dt><dd class="mono" x-text="selected.ip_address+':'+selected.telnet_port"></dd></div><div><dt>Versi Firmware</dt><dd><span x-text="selected.firmware_version || '—'"></span><small class="muted" x-text="selected.capabilities?.firmware_verified?'Firmware terverifikasi':isYotc(selected)?'Profil EPON C1600 · Pemantauan aktif':'Profil GPON ZTE C3xx · Operasional aktif'"></small></dd></div><div><dt>Penggunaan Memori</dt><dd x-text="selected.memory_usage == null ? '—' : selected.memory_usage+'%'"></dd></div><div><dt>Board / Slot</dt><dd><template x-for="board in selected.boards?.items || []"><div x-text="board.shelf+'/'+board.slot+' - '+board.type+' - '+board.status"></div></template><span x-show="!selected.boards?.items?.length">—</span></dd></div><div><dt>Port SNMP</dt><dd x-text="selected.snmp_port"></dd></div><div><dt>Lokasi</dt><dd x-text="selected.location||'—'"></dd></div><div><dt>Sinkronisasi Terakhir</dt><dd x-text="selected.last_sync_at?dateTime(selected.last_sync_at):'Belum pernah sinkronisasi'"></dd></div><div><dt>ONU Terdaftar</dt><dd x-text="selected.onus_count+' ONU / '+selected.online_onu+' online'"></dd></div></dl><div class="modal-actions"><button type="button" class="btn secondary" x-show="db.permissions.manage && db.permissions.cli && selected.connection_mode==='real' && supportsFeature(selected,'backup')" @click="open('backups',selected)">Kelola Backup Konfigurasi</button><button type="button" class="btn secondary" x-show="db.permissions.cli && supportsFeature(selected,'cli')" @click.stop="openCli(selected)"><i data-lucide="terminal"></i>Buka Web CLI</button></div></div></template>
-            <template x-if="modal==='ports' && selected"><div><div class="table-scroll"><table><thead><tr><th>Slot</th><th x-text="'Interface '+ponLabel()"></th><th>Deskripsi</th><th>ONU Online / Total</th><th>Traffic Download / Upload</th></tr></thead><tbody><template x-for="port in selected.ports" :key="port.id"><tr><td x-text="port.slot_no"></td><td class="mono" x-text="port.interface_name"></td><td x-text="port.description"></td><td><span class="green-text" x-text="port.online_onu"></span> / <span x-text="port.total_onu"></span></td><td><button class="btn secondary" x-show="portTrafficSupported(port)" @click="openTraffic('ports',port)"><i data-lucide="activity"></i><span x-text="traffic(port) === '— / —' ? 'Lihat Traffic' : traffic(port)"></span></button><span class="muted" x-show="!portTrafficSupported(port)">—</span></td></tr></template></tbody></table></div><p class="empty-state" x-show="!selected.ports.length">Belum ada data port. Jalankan Sinkron pada kartu OLT untuk memuat daftar port.</p></div></template>
+            <template x-if="modal==='ports' && selected"><div><div class="table-scroll"><table><thead><tr><th>Slot</th><th x-text="'Interface '+ponLabel()"></th><th>Deskripsi</th><th>ONU Online / Total</th><th>Traffic Download / Upload</th></tr></thead><tbody><template x-for="port in selected.ports" :key="port.id"><tr><td x-text="port.slot_no"></td><td class="mono"><button type="button" class="text-button" @click="openOltPon(selected, String(port.id))" x-text="port.interface_name"></button></td><td x-text="port.description"></td><td><span class="green-text" x-text="port.online_onu"></span> / <span x-text="port.total_onu"></span></td><td><button class="btn secondary" x-show="portTrafficSupported(port)" @click="openTraffic('ports',port)"><i data-lucide="activity"></i><span x-text="traffic(port) === '— / —' ? 'Lihat Traffic' : traffic(port)"></span></button><span class="muted" x-show="!portTrafficSupported(port)">—</span></td></tr></template></tbody></table></div><p class="empty-state" x-show="!selected.ports.length">Belum ada data port. Jalankan Sinkron pada kartu OLT untuk memuat daftar port.</p></div></template>
             @include('partials.onu-table')
             @include('partials.olt-form')
             @include('partials.provisioning')
@@ -199,6 +374,7 @@
             <template x-if="['vpn','affiliate'].includes(modal)"><div><div class="module-symbol"><i data-lucide="plug-zap"></i></div><h3 x-text="'Integrasi '+modalTitle"></h3><p class="muted" x-text="moduleDescription"></p><div class="notice">Hubungi Administrator Sistem untuk aktivasi dan konfigurasi modul ini pada workspace Anda.</div></div></template>
         </div>
     </dialog>
+    @include('partials.onu-search-modal')
     @include('partials.onu-detail')
     @include('partials.traffic')
     @include('partials.onu-config-tool')

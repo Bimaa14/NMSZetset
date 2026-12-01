@@ -15,7 +15,7 @@ class OnuDirectory
             'customer_group_id' => 'nullable|string|max:24',
             'vlan_id' => 'nullable|integer|min:1|max:4094',
             'q' => 'nullable|string|max:120',
-            'status' => 'nullable|in:working,offline,los,dying-gasp,rebooting,sync-mib,logging,auth,poweroff,restorefail,nonworking',
+            'status' => 'nullable|in:working,offline,los,dying-gasp,rebooting,sync-mib,logging,auth,poweroff,restorefail,nonworking,weak',
             'sort' => 'nullable|in:name,sn,rx_power,last_online_at,phase_state,onu_index,position',
             'direction' => 'nullable|in:asc,desc',
             'per_page' => 'nullable|integer|min:1|max:200',
@@ -51,11 +51,16 @@ class OnuDirectory
             'total' => $total,
             'online' => $online,
             'other' => $total - $online,
+            'los' => (clone $q)->where('phase_state', 'los')->count(),
             'weak' => (clone $q)->where('rx_power', '<=', config('nms.bad_rx_threshold'))->count(),
             'percent' => $total ? round($online / $total * 100) : 0,
         ];
         if (! empty($d['status'])) {
-            $q->where('phase_state', $d['status'] === 'nonworking' ? '!=' : '=', $d['status'] === 'nonworking' ? 'working' : $d['status']);
+            if ($d['status'] === 'weak') {
+                $q->where('rx_power', '<=', config('nms.bad_rx_threshold'));
+            } else {
+                $q->where('phase_state', $d['status'] === 'nonworking' ? '!=' : '=', $d['status'] === 'nonworking' ? 'working' : $d['status']);
+            }
         }
         if (! empty($d['q'])) {
             $q->where(fn ($w) => $w->where('name', 'like', '%'.$d['q'].'%')

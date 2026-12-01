@@ -5,13 +5,13 @@ import {onuDetailModule} from './onu-detail';
 import Alpine from 'alpinejs';
 import {provisioningModule} from './provisioning';
 import {workspaceModules} from './workspace-modules';
-import { AlertTriangle, RotateCw, Minus, ScanSearch, Move, RotateCcw, Menu, ArrowLeft, Settings2, MessageCircle, Waypoints } from 'lucide';
+import { AlertTriangle, RotateCw, Minus, ScanSearch, Move, RotateCcw, Menu, ArrowLeft, Settings2, MessageCircle, Waypoints, MoreVertical, LayoutGrid, List, Columns3, Download, Lock } from 'lucide';
 import { createIcons, Server, Sun, Moon, Monitor, ChevronDown, LogOut, LayoutDashboard, CircleUserRound, Send, CodeXml, Tags, ShieldCheck, Wallet, UsersRound, ContactRound, ScrollText, ChevronRight, Network, Search, SearchX, Layers2, Zap, ArrowUpRight, ServerCog, Cpu, RadioTower, Unplug, Activity, ArrowRight, Map as MapIcon, Plus, MapPin, Info, Pencil, Terminal, EthernetPort, GitFork, Eye, RefreshCw, Router, Trash2, LockKeyhole, ServerOff, X, Thermometer, Clock3, CornerDownLeft, Copy, PlugZap, CircleCheck, MoreHorizontal } from 'lucide';
 import '@fontsource-variable/inter';
 import '@fontsource/jetbrains-mono/400.css';
 
 const icons = { Server, Sun, Moon, Monitor, ChevronDown, LogOut, LayoutDashboard, CircleUserRound, Send, CodeXml, Tags, ShieldCheck, Wallet, UsersRound, ContactRound, ScrollText, ChevronRight, Network, Search, SearchX, Layers2, Zap, ArrowUpRight, ServerCog, Cpu, RadioTower, Unplug, Activity, ArrowRight, Map: MapIcon, Plus, MapPin, Info, Pencil, Terminal, EthernetPort, GitFork, Eye, RefreshCw, Router, Trash2, LockKeyhole, ServerOff, X, Thermometer, Clock3, CornerDownLeft, Copy, PlugZap, CircleCheck, MoreHorizontal };
-const allIcons = { ...icons, AlertTriangle, RotateCw, Minus, ScanSearch, Move, RotateCcw, Menu, ArrowLeft, Settings2, MessageCircle, Waypoints };
+const allIcons = { ...icons, AlertTriangle, RotateCw, Minus, ScanSearch, Move, RotateCcw, Menu, ArrowLeft, Settings2, MessageCircle, Waypoints, MoreVertical, LayoutGrid, List, Columns3, Download, Lock };
 let iconFrame = 0;
 const pendingIconSelector = '[data-lucide]:not(svg)';
 const refreshIcons = () => {
@@ -42,8 +42,9 @@ Alpine.data('dashboard', () => Object.defineProperties({
     ...trafficModule(),
     ...provisioningModule(),
     db: JSON.parse(document.getElementById('initial-data').textContent),
-    directory:{data:[],total:0,last_page:1,summary:{total:0,online:0,other:0,weak:0,percent:0}},directoryBusy:false,directoryEpoch:0,searchEpoch:0,searchRows:[],searchTotal:0,searchOltIds:[],
-    query: '', modalQuery: '', statusFilter: 'all', sort: 'default', equipmentOpen: true,
+    directory:{data:[],total:0,last_page:1,summary:{total:0,online:0,other:0,los:0,weak:0,percent:0}},directoryBusy:false,directoryEpoch:0,searchEpoch:0,searchRows:[],searchTotal:0,searchOltIds:[],
+    query: '', modalQuery: '', statusFilter: 'all', sort: 'default', equipmentOpen: false, oltViewMode: 'cards', oltMenuId: null, ponOltMenuOpen: false,
+    searchOpen: false, searchLoading: false, searchActiveIndex: 0, highlightedOnuId: null,
     modal: '', selected: null, mapOnu: null, error: '', busy: false, syncing: [], theme: 'light', uiReady:false,
     toast: { message: '', error: false }, toastTimer: null, confirmModal: null, confirmResolver: null,
     connectionTest: '', testProtocol: 'cli', detailLoading: false, detailSerial: 0,
@@ -55,6 +56,7 @@ Alpine.data('dashboard', () => Object.defineProperties({
     roleNames: { isp_owner: 'ISP Owner', noc: 'NOC', cs: 'CS', teknisi: 'Teknisi' },
     init() {
         try { this.theme = localStorage.getItem('nms-theme') || 'light'; } catch {}
+        try { const savedView = localStorage.getItem('nms-olt-view'); if (['cards','list'].includes(savedView)) this.oltViewMode = savedView; } catch {}
         this.setTheme(this.theme);
         this.$nextTick(()=>{this.uiReady=true;if(this.activePage!=='dashboard')this.showPage(this.activePage);});
         window.addEventListener('hashchange',()=>{const target=this.pageFromHash(window.location.hash);if(this.activePage!==target)this.showPage(target);});
@@ -76,28 +78,92 @@ Alpine.data('dashboard', () => Object.defineProperties({
     get badOnus() { return this.db.onus.filter(o => o.rx_power != null && o.rx_power <= this.db.threshold); },
     get portCount() { return this.db.olts.reduce((n, o) => n + o.ports_count, 0); },
     get slotCount() { return this.db.olts.reduce((n, o) => n + new Set(o.ports.map(p => p.slot_no)).size, 0); },
+    get offlineOnusTotal() { return Math.max(0, (this.db.summary?.total_onus ?? 0) - (this.db.summary?.online_onus ?? 0)); },
+    get warmestOltTemp() { const temps = this.db.olts.map(o => Number(o.temperature)).filter(v => Number.isFinite(v) && v > 0); return temps.length ? Math.max(...temps) : null; },
+    get activePonPort() { if (!this.selected || this.onuPort === 'all') return null; return (this.selected.ports || []).find(p => String(p.id) === String(this.onuPort)) || null; },
+    setOltView(mode) { this.oltViewMode = mode; try { localStorage.setItem('nms-olt-view', mode); } catch {} },
+    ponOptionLabel(port) {
+        if (!port) return 'Semua PON';
+        const slot = port.slot_no != null ? 'Slot ' + port.slot_no : '';
+        const pon = port.port_no != null ? 'PON ' + String(port.port_no).padStart(2, '0') : (port.interface_name || '');
+        const desc = (port.description || '').trim();
+        const extra = desc && desc !== port.interface_name && desc !== '-' ? ' · ' + desc : '';
+        return [slot, pon].filter(Boolean).join(' · ') + extra + ' · ' + (port.total_onu ?? 0) + ' ONU';
+    },
+    openSearchModal() {
+        this.oltMenuId = null;
+        this.ponOltMenuOpen = false;
+        this.searchOpen = true;
+        this.searchActiveIndex = 0;
+        if (!this.$refs.searchDialog?.open) this.$refs.searchDialog?.showModal();
+        this.$nextTick(() => { this.$refs.searchInput?.focus(); this.$refs.searchInput?.select(); });
+        if (this.query.trim()) this.searchDirectory();
+    },
+    closeSearchModal() {
+        this.searchOpen = false;
+        if (this.$refs.searchDialog?.open) this.$refs.searchDialog.close();
+    },
+    searchKeydown(e) {
+        const list = this.filteredOnus;
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (list.length) this.searchActiveIndex = (this.searchActiveIndex + 1) % list.length; }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (list.length) this.searchActiveIndex = (this.searchActiveIndex - 1 + list.length) % list.length; }
+        else if (e.key === 'Enter' && list[this.searchActiveIndex]) { e.preventDefault(); this.jumpToOnuPon(list[this.searchActiveIndex]); }
+    },
+    jumpToOnuPon(onu) {
+        if (!onu) return;
+        const olt = this.oltForOnu(onu) || this.db.olts.find(o => o.id === onu.olt_id);
+        this.closeSearchModal();
+        if (!olt) { this.inspectOnu(onu); return; }
+        this.openOltPon(olt, onu.olt_port_id ? String(onu.olt_port_id) : 'all', onu);
+    },
+    openOltPon(olt, portId = 'all', highlightOnu = null) {
+        if (!olt) return;
+        if (this.modal && this.$refs?.dialog?.open) this.closeModal();
+        this.oltMenuId = null;
+        this.ponOltMenuOpen = false;
+        this.selected = olt;
+        this.onuOlt = String(olt.id);
+        this.onuPort = portId && portId !== 'all' ? String(portId) : 'all';
+        this.onuStatus = 'all';
+        this.onuGroup = 'all';
+        this.modalQuery = '';
+        this.onuPage = 1;
+        this.onuPageSize = this.onuPort === 'all' ? 50 : 100;
+        this.onuSort = 'position';
+        this.onuSortDirection = 1;
+        this.highlightedOnuId = highlightOnu?.id ?? null;
+        this.tagOnu = null;
+        this.columnsOpen = false;
+        this.error = '';
+        this.activePage = 'olt-pon';
+        try { history.replaceState(null, '', '#olt-' + olt.id + (this.onuPort !== 'all' ? '-pon-' + this.onuPort : '')); } catch {}
+        this.directory.data = [];
+        this.loadDirectory();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    },
     matches(onu, q) { return [onu.name, onu.sn, onu.description, ...onu.tags.map(t => t.tag_name)].some(v => (v || '').toLocaleLowerCase('id').includes(q.trim().toLocaleLowerCase('id'))); },
     get filteredOnus() { return this.db.compact?this.searchRows:this.db.onus.filter(o => this.matches(o, this.query)); },
     get onuScopeSummary() {
         if(this.db.compact)return this.directory.summary;
         const rows=(this.modal==='degradation'?this.badOnus:this.db.onus).filter(o=>(this.selected?o.olt_id===this.selected.id:this.onuOlt==='all'||o.olt_id===Number(this.onuOlt))&&(this.onuPort==='all'||o.olt_port_id===Number(this.onuPort)));
         const online=rows.filter(o=>o.phase_state==='working').length;
-        return {total:rows.length,online,other:rows.length-online,weak:rows.filter(o=>o.rx_power!=null&&o.rx_power<=this.db.threshold).length,percent:rows.length?Math.round(online/rows.length*100):0};
+        return {total:rows.length,online,other:rows.length-online,los:rows.filter(o=>o.phase_state==='los').length,weak:rows.filter(o=>o.rx_power!=null&&o.rx_power<=this.db.threshold).length,percent:rows.length?Math.round(online/rows.length*100):0};
     },
     get modalOnus() {
         if(this.db.compact)return this.directory.data;
-        const matchesStatus = onu => this.onuStatus === 'all' || (this.onuStatus === 'nonworking' ? onu.phase_state !== 'working' : onu.phase_state === this.onuStatus);
+        const matchesStatus = onu => this.onuStatus === 'all' || (this.onuStatus === 'weak' ? (onu.rx_power != null && onu.rx_power <= this.db.threshold) : this.onuStatus === 'nonworking' ? onu.phase_state !== 'working' : onu.phase_state === this.onuStatus);
         const rows=(this.modal === 'degradation' ? this.badOnus : this.db.onus.filter(o => this.selected ? o.olt_id===this.selected.id : this.onuOlt==='all'||o.olt_id===Number(this.onuOlt))).filter(o => this.matches(o, this.modalQuery) && matchesStatus(o) && (this.onuPort==='all' || o.olt_port_id===Number(this.onuPort)));
         const value=onu=>this.onuSort==='position'?this.onuPosition(onu):this.onuSort==='status'?this.onuState(onu.phase_state):onu[this.onuSort];
         return rows.sort((a,b)=>{ const av=value(a), bv=value(b); if(av==null)return bv==null?a.id-b.id:1; if(bv==null)return -1; const order=typeof av==='number'?av-bv:String(av).localeCompare(String(bv),'id',{numeric:true,sensitivity:'base'}); return order*this.onuSortDirection || a.id-b.id; });
     },
     get pagedOnus() {if(this.db.compact)return this.directory.data;return this.modalOnus.slice((this.onuPage-1)*this.onuPageSize,this.onuPage*this.onuPageSize);},
     get onuPageCount() {if(this.db.compact)return this.directory.last_page;return Math.max(1,Math.ceil(this.modalOnus.length/this.onuPageSize));},
+    directoryActive(){return ['onus','degradation'].includes(this.modal)||(this.activePage==='olt-pon'&&!!this.selected);},
     directoryParams(page=this.onuPage){const p=new URLSearchParams({page,per_page:this.onuPageSize,sort:({status:'phase_state',position:'position'}[this.onuSort]||this.onuSort),direction:this.onuSortDirection===1?'asc':'desc'});if(this.selected)p.set('olt_id',this.selected.id);else if(this.onuOlt!=='all')p.set('olt_id',this.onuOlt);if(this.onuPort!=='all')p.set('port_id',this.onuPort);if(this.onuGroup!=='all')p.set('customer_group_id',this.onuGroup);if(this.onuStatus!=='all')p.set('status',this.onuStatus);if(this.modalQuery)p.set('q',this.modalQuery);if(this.modal==='degradation')p.set('degradation','1');return p;},
     cacheOnus(rows){const map=new Map(this.db.onus.map(o=>[o.id,o]));for(const row of rows)map.set(row.id,row);this.db.onus=[...map.values()].slice(-1000);},
-    scheduleDirectory(){clearTimeout(this.directoryTimer);if(['onus','degradation'].includes(this.modal))this.directoryTimer=setTimeout(()=>this.loadDirectory(),80);},
-    async loadDirectory(){if(!['onus','degradation'].includes(this.modal))return;const epoch=++this.directoryEpoch;this.directoryBusy=true;try{const result=await this.request('/onus?'+this.directoryParams());if(epoch!==this.directoryEpoch)return;this.directory=result;this.cacheOnus(result.data);if(this.onuPage>result.last_page)this.onuPage=result.last_page;}catch(e){if(epoch===this.directoryEpoch)this.showError(e);}finally{if(epoch===this.directoryEpoch)this.directoryBusy=false;}},
-    async searchDirectory(){const epoch=++this.searchEpoch,q=this.query.trim();if(!q){this.searchRows=[];this.searchTotal=0;this.searchOltIds=[];return;}try{const data=await this.request('/onus?'+new URLSearchParams({q,per_page:100}));if(epoch!==this.searchEpoch)return;this.searchRows=data.data;this.searchTotal=data.total;this.searchOltIds=data.matched_olt_ids;this.cacheOnus(data.data);}catch(e){if(epoch===this.searchEpoch)this.showError(e);}},
+    scheduleDirectory(){clearTimeout(this.directoryTimer);if(this.directoryActive())this.directoryTimer=setTimeout(()=>this.loadDirectory(),80);},
+    async loadDirectory(){if(!this.directoryActive())return;const epoch=++this.directoryEpoch;this.directoryBusy=true;try{const result=await this.request('/onus?'+this.directoryParams());if(epoch!==this.directoryEpoch)return;this.directory=result;this.cacheOnus(result.data);if(this.onuPage>result.last_page)this.onuPage=result.last_page;if(this.activePage==='olt-pon'&&this.highlightedOnuId){this.$nextTick(()=>{const el=document.getElementById('pon-onu-row-'+this.highlightedOnuId);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});});}}catch(e){if(epoch===this.directoryEpoch)this.showError(e);}finally{if(epoch===this.directoryEpoch)this.directoryBusy=false;}},
+    async searchDirectory(){const epoch=++this.searchEpoch,q=this.query.trim();if(!q){this.searchRows=[];this.searchTotal=0;this.searchOltIds=[];this.searchLoading=false;this.searchActiveIndex=0;return;}this.searchLoading=true;try{const data=await this.request('/onus?'+new URLSearchParams({q,per_page:100}));if(epoch!==this.searchEpoch)return;this.searchRows=data.data;this.searchTotal=data.total;this.searchOltIds=data.matched_olt_ids;this.searchActiveIndex=0;this.cacheOnus(data.data);}catch(e){if(epoch===this.searchEpoch)this.showError(e);}finally{if(epoch===this.searchEpoch)this.searchLoading=false;}},
     async allDirectoryRows(params){const rows=[];for(let page=1;;page++){params.set('page',page);params.set('per_page',200);const result=await this.request('/onus?'+params);rows.push(...result.data);if(page>=result.last_page)break;}return rows;},
     sortOnus(key) {this.onuPage=1; if(this.onuSort===key)this.onuSortDirection*=-1; else {this.onuSort=key;this.onuSortDirection=1;} },
     onuSortState(key) { return this.onuSort===key?(this.onuSortDirection===1?'ascending':'descending'):'none'; },
@@ -122,7 +188,6 @@ Alpine.data('dashboard', () => Object.defineProperties({
     get quotaFull() { return this.db.subscription && this.db.olts.length >= this.db.tenant.olt_quota; },
     get visibleOlts() {
         let result = this.db.olts.filter(o => this.statusFilter === 'all' || o.status === this.statusFilter);
-        if (this.query.trim()) { const ids = new Set(this.db.compact?this.searchOltIds:this.filteredOnus.map(o => o.olt_id)); result = result.filter(o => ids.has(o.id)); }
         if (this.sort === 'name') result.sort((a, b) => a.name.localeCompare(b.name));
         if (this.sort === 'onu') result.sort((a, b) => b.onus_count - a.onus_count);
         return result;
@@ -170,7 +235,7 @@ Alpine.data('dashboard', () => Object.defineProperties({
     signalLabel(onu) { return onu.rx_power == null ? '—' : onu.rx_power <= this.db.threshold ? 'Buruk' : onu.rx_power < -25 ? 'Waspada' : 'Normal'; },
     phaseLabel(phase) { return ({working:'working',los:'los', 'dying-gasp':'dying-gasp', rebooting:'rebooting'})[phase] || phase; },
     phaseClass(phase) { return phase === 'working' ? 'online' : phase === 'los' ? 'phase-los' : ['rebooting','sync-mib','logging','auth'].includes(phase) ? 'phase-reboot' : 'offline'; },
-    open(type, olt = null) { if(['power','groups','whatsapp','telegram','profile','api','profiles','tags','staff','audit'].includes(type)){this.showPage(type);return;} const feature={cli:'cli',provision:'provision',backups:'backup'}[type];if(feature&&olt&&!this.supportsFeature(olt,feature)){this.notify('Fitur ini tidak aktif pada tipe perangkat ini.',true);return;}this.detailSerial++;this.detailOperation=null;this.onuPage=1; this.selected = olt; this.error = ''; this.validationErrors = {}; this.pendingAction = null; this.tagOnu = null; this.inspectedOnu=null; this.onuSort='name'; this.onuSortDirection=1; this.onuStatus = 'all'; this.onuPort='all';this.onuOlt='all';this.onuGroup='all'; this.onuHistory=null; this.modalQuery = ''; this.modal = type; this.connectionTest=''; this.detailLoading=false; if (!this.$refs.dialog.open) this.$refs.dialog.showModal(); this.onModuleOpen(type);if(['onus','degradation'].includes(type)){this.directory.data=[];this.loadDirectory();} if(olt?.connection_mode==='real' && ['view','info','ports'].includes(type))this.refreshRealDetails(type,olt); },
+    open(type, olt = null) { if(['power','groups','whatsapp','telegram','profile','api','profiles','tags','staff','audit'].includes(type)){this.showPage(type);return;} const feature={cli:'cli',provision:'provision',backups:'backup'}[type];if(feature&&olt&&!this.supportsFeature(olt,feature)){this.notify('Fitur ini tidak aktif pada tipe perangkat ini.',true);return;}this.oltMenuId=null;this.ponOltMenuOpen=false;this.detailSerial++;this.detailOperation=null;if(olt!==null||['onus','degradation'].includes(type))this.selected=olt;this.error='';this.validationErrors={};this.pendingAction=null;this.tagOnu=null;this.inspectedOnu=null;this.onuHistory=null;this.connectionTest='';this.detailLoading=false;if(['onus','degradation'].includes(type)){this.onuPage=1;this.onuSort='name';this.onuSortDirection=1;this.onuStatus='all';this.onuPort='all';this.onuOlt='all';this.onuGroup='all';this.modalQuery='';}this.modal=type;if(!this.$refs.dialog.open)this.$refs.dialog.showModal();this.onModuleOpen(type);if(['onus','degradation'].includes(type)){this.directory.data=[];this.loadDirectory();}if(olt?.connection_mode==='real'&&['view','info','ports'].includes(type))this.refreshRealDetails(type,olt); },
     closeModal() { if (this.busy) return; this.detailSerial++;this.detailOperation=null; this.detailLoading=false; this.onModuleClose(); this.$refs.dialog.close(); this.modal = ''; this.error = ''; this.pendingAction = null; this.tagOnu = null; this.form.telnet_password = ''; this.form.snmp_community = '';this.form.traffic_telnet_password='';this.form.traffic_enable_password=''; if(this.staffForm) this.staffForm.password=''; },
     notify(message, error = false) { this.toast = { message, error }; clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => { this.toast.message = ''; }, 6500); },
     askConfirm({ title = 'Konfirmasi', message = '', detail = '', confirmText = 'Lanjutkan', cancelText = 'Batal', tone = 'warning' } = {}) {

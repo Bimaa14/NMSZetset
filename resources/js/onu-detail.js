@@ -126,6 +126,91 @@ export function onuDetailModule(){return {
     async revealOnuSecret(item){if(!this.onuSupports(this.inspectedOnu,'onu_configuration'))return;const key=this.detailTab+':'+item.id,epoch=this.detailEpoch,section=this.detailTab;if(this.detailSecrets[key]){delete this.detailSecrets[key];return;}try{const result=await this.request('/onus/'+this.inspectedOnu.id+'/detail/secret','POST',{section,item_id:item.id});if(epoch===this.detailEpoch&&section===this.detailTab)this.detailSecrets[key]=result.password||'—';}catch(e){if(e.name!=='AbortError'&&epoch===this.detailEpoch)this.detailError=e.message;}},
     detailStatus(value){return ['up','active','enable','enabled','unlock','connected','connected.','working','online'].includes(String(value||'').toLowerCase());},
     detailUpCount(){return this.detailItems().filter(i=>this.detailStatus(i.operational||i.status||i.admin)).length;},
+    onuHardwareProfile(){
+        const sn=String(this.inspectedOnu?.sn||'').toUpperCase();
+        const reported=String(this.detailValue('reported_type')||'').trim();
+        const configured=String(this.detailValue('configured_type')||this.inspectedOnu?.onu_type||'').trim();
+        const rawModel=reported||configured||'GPON ONT';
+        const upper=(rawModel+' '+sn).toUpperCase();
+        const ethItems=this.detailSections?.ethernet?.data?.items||[];
+        let brand='GPON ONT',shell='generic',accent='#0ea5e9',antennas=2,defaultPorts=4,hasPots=false;
+        if(sn.startsWith('ZTEG')||/\b(F6\d\d|F4\d\d|ZXHN|ZTE)\b/.test(upper)){
+            brand='ZTE';shell='zte';accent='#0ea5e9';
+            const isBridge=/F601|F600|F401|F412/.test(upper);
+            antennas=isBridge?0:(/F680|F670L/.test(upper)?4:2);
+            defaultPorts=isBridge?1:4;
+            hasPots=!isBridge;
+        }else if(sn.startsWith('HWTC')||/\b(HG8|EG8|HS8|HN8|HUAWEI|ECHOLIFE)\b/.test(upper)){
+            brand='HUAWEI';shell='huawei';accent='#ef4444';
+            const isBridge=/8310|8010|8110|8311/.test(upper);
+            antennas=isBridge?0:2;
+            defaultPorts=isBridge?1:4;
+            hasPots=!isBridge;
+        }else if(sn.startsWith('FHTT')||/\b(AN5506|HG6145|HG6243|HG6245|FIBERHOME)\b/.test(upper)){
+            brand='FiberHome';shell='fiberhome';accent='#2563eb';
+            const isBridge=/AN5506-01|AN5506-02/.test(upper);
+            antennas=isBridge?0:2;
+            defaultPorts=/AN5506-01/.test(upper)?1:/AN5506-02/.test(upper)?2:4;
+            hasPots=!isBridge;
+        }else if(sn.startsWith('ALCL')||/\b(G-240|G-140|G-2425|G-010|NOKIA)\b/.test(upper)){
+            brand='NOKIA';shell='nokia';accent='#3b82f6';
+            antennas=0;
+            const isBridge=/G-010|G-140/.test(upper);
+            defaultPorts=isBridge?1:4;
+            hasPots=!isBridge;
+        }else if(sn.startsWith('VSOL')||/\bVSOL\b/.test(upper)){
+            brand='V-SOL';shell='vsol';accent='#10b981';
+            antennas=/1G|2801/.test(upper)?0:2;
+            defaultPorts=/1G|2801/.test(upper)?1:4;
+        }else if(sn.startsWith('CDTC')||/\b(CDATA|C-DATA|FD5)\b/.test(upper)){
+            brand='C-DATA';shell='generic';accent='#06b6d4';
+            antennas=2;defaultPorts=4;
+        }else if(sn.startsWith('TPLG')||/\b(TP-LINK|XZ000|XC220)\b/.test(upper)){
+            brand='TP-Link';shell='generic';accent='#14b8a6';
+            const isBridge=/XZ000/.test(upper);
+            antennas=isBridge?0:2;defaultPorts=isBridge?1:4;
+        }
+        const portCount=ethItems.length?Math.max(1,Math.min(8,ethItems.length)):defaultPorts;
+        return {brand,model:rawModel,shell,accent,antennas,portCount,hasPots};
+    },
+    onuLanPorts(){
+        const ethEntry=this.detailSections?.ethernet;
+        const items=[...(ethEntry?.data?.items||[])].sort((a,b)=>Number(a.id)-Number(b.id));
+        const profile=this.onuHardwareProfile();
+        if(!items.length){
+            return Array.from({length:profile.portCount},(_,idx)=>({
+                id:idx+1,label:'LAN '+(idx+1),loaded:!!ethEntry,up:false,disabled:false,
+                speedLabel:ethEntry?'—':'Memuat…',speedTier:'idle',duplex:'',raw:null
+            }));
+        }
+        return items.map(item=>{
+            const up=this.detailStatus(item.operational);
+            const adminLower=String(item.admin||'').toLowerCase();
+            const disabled=['disable','disabled','lock','locked','down'].includes(adminLower);
+            const speedInfo=this.formatLanSpeed(item,up,disabled);
+            const duplexRaw=String(item.duplex||item.details?.duplex||item.details?.['duplex status']||'').trim();
+            const duplex=/full/i.test(duplexRaw)?'Full Duplex':/half/i.test(duplexRaw)?'Half Duplex':'';
+            return {
+                id:Number(item.id),label:'LAN '+item.id,loaded:true,up,disabled,
+                speedLabel:speedInfo.label,shortSpeed:speedInfo.short,speedTier:speedInfo.tier,
+                duplex,raw:item
+            };
+        });
+    },
+    formatLanSpeed(item,up,disabled){
+        if(disabled)return {label:'Nonaktif',short:'OFF',tier:'disabled'};
+        if(!up)return {label:'Tidak terpasang',short:'—',tier:'idle'};
+        const blob=[item.speed,item.auto_negotiation,item.details?.['current speed'],item.details?.['actual speed'],item.details?.['speed status'],item.details?.speed].filter(Boolean).join(' ').toLowerCase();
+        if(/1000|1g|\bge\b|gigabit/.test(blob))return {label:'1000 Mbps',short:'1G',tier:'gigabit'};
+        if(/2500|2\.5g/.test(blob))return {label:'2500 Mbps',short:'2.5G',tier:'gigabit'};
+        if(/\b100\b|100m|100-|full-100|half-100|\bfe\b/.test(blob))return {label:'100 Mbps',short:'100M',tier:'fast'};
+        if(/\b10\b|10m|10-|full-10|half-10/.test(blob))return {label:'10 Mbps',short:'10M',tier:'slow'};
+        const raw=String(item.speed||'').trim();
+        if(raw&&!/^(auto|unknown|n\/a|--|-|0)$/i.test(raw))return {label:raw,short:raw,tier:'fast'};
+        return {label:'Terhubung',short:'UP',tier:'fast'};
+    },
+    onuActiveLanCount(){return this.onuLanPorts().filter(p=>p.up).length;},
+    onuLanLoaded(){return !!this.detailSections?.ethernet;},
     chartPoints(kind){const rows=[...(this.onuHistory?.[kind==='traffic'?'traffic':'optical']||[])].reverse().filter(r=>Number.isFinite(Number(r[kind==='traffic'?'download_bps':'rx_power']))&&r[kind==='traffic'?'download_bps':'rx_power']!=null);if(!rows.length)return '';const values=rows.map(r=>Number(r[kind==='traffic'?'download_bps':'rx_power']));const min=Math.min(...values),range=Math.max(...values)-min||1;return values.map((v,i)=>(20+i*560/Math.max(1,values.length-1))+','+(150-(v-min)*120)).join(' ');},
     editOnuService(kind,item={}){if(!this.onuSupports(this.inspectedOnu,'onu_configuration'))return;this.detailEdit={kind,id:item.id||1,username:item.username||'',password:'',vlan_profile:item.vlan_profile||'',host:item.host||1,enabled:this.detailStatus(item.admin),name:item.name||'',description:this.detailDescription};this.detailPanel='service';this.focusOnuPanel();},
     async saveOnuService(){

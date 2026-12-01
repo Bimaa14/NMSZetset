@@ -48,6 +48,8 @@ class DashboardController extends Controller
             ->withCount([
                 'onus' => fn ($q) => $q->current(),
                 'onus as online_onu' => fn ($q) => $q->current()->where('phase_state', 'working'),
+                'onus as los_onu' => fn ($q) => $q->current()->where('phase_state', 'los'),
+                'onus as dying_gasp_onu' => fn ($q) => $q->current()->where('phase_state', 'dying-gasp'),
                 'ports' => fn ($q) => $q->current(),
             ])
             ->orderBy('id')
@@ -116,6 +118,7 @@ class DashboardController extends Controller
             'power_summary' => [
                 'total' => $powerRows->count(),
                 'up' => $powerRows->where('status', 'up')->count(),
+                'warning' => $powerRows->where('status', 'warning')->count(),
                 'down' => $powerRows->where('status', 'down')->count(),
                 'down_names' => $powerRows->where('status', 'down')->pluck('name')->values()->all(),
             ],
