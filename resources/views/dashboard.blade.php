@@ -150,6 +150,55 @@
                 </div>
             </div>
 
+            <div class="uncfg-dashboard-banner" x-show="db.permissions.operate && unconfiguredItems().length > 0" x-cloak>
+                <div class="uncfg-banner-bar">
+                    <div class="uncfg-banner-copy">
+                        <span class="uncfg-banner-badge">+</span>
+                        <span>
+                            <strong x-text="unconfiguredItems().length + ' ONU baru'"></strong>
+                            <span class="muted">menunggu didaftarkan di</span>
+                            <strong x-text="unconfiguredOltCount() + ' OLT'"></strong>
+                        </span>
+                    </div>
+                    <button type="button" class="uncfg-banner-toggle" @click="unconfiguredBannerOpen = !unconfiguredBannerOpen" :aria-expanded="unconfiguredBannerOpen">
+                        <span x-text="unconfiguredBannerOpen ? 'Tutup' : 'Lihat daftar'"></span>
+                        <i data-lucide="chevron-down" class="chevron" :class="{'rotated': unconfiguredBannerOpen}"></i>
+                    </button>
+                </div>
+                <div class="uncfg-banner-drawer" x-show="unconfiguredBannerOpen" x-cloak>
+                    <div class="table-scroll uncfg-table-wrap">
+                        <table class="uncfg-table">
+                            <thead>
+                                <tr>
+                                    <th>OLT</th>
+                                    <th>Posisi PON</th>
+                                    <th>Serial Number</th>
+                                    <th>Vendor</th>
+                                    <th class="uncfg-col-state">State</th>
+                                    <th style="text-align:right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(item, idx) in unconfiguredItems()" :key="item.olt_id + '-' + item.sn + '-' + idx">
+                                    <tr>
+                                        <td><strong x-text="item.olt_name"></strong></td>
+                                        <td class="mono" x-text="item.frame + '/' + item.slot + '/' + item.port"></td>
+                                        <td class="mono"><strong x-text="item.sn"></strong></td>
+                                        <td><span class="tag" x-text="item.vendor || detectOnuVendor(item.sn)"></span></td>
+                                        <td class="muted small uncfg-col-state" x-text="item.state || 'unknown'"></td>
+                                        <td style="text-align:right">
+                                            <button type="button" class="btn primary uncfg-regist-btn" @click.stop="openProvisionForOnu(item.olt, item)">
+                                                <i data-lucide="plus"></i><span>Regist ONU</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <div class="olt-toolbar compact-olt-toolbar">
                 <div class="filter-tabs" role="group" aria-label="Filter status OLT">
                     <button type="button" :class="{selected:statusFilter==='all'}" @click="statusFilter='all'" :aria-pressed="statusFilter==='all'">Semua OLT <span x-text="db.olts.length"></span></button>
@@ -216,7 +265,7 @@
                             <button type="button" class="compact-btn-open" @click.stop="openOltPon(olt)">Buka</button>
                             <button type="button" class="compact-btn-ghost" @click.stop="open('ports', olt)" title="Daftar Port PON"><i data-lucide="git-fork"></i><span>Port</span></button>
                             <button type="button" class="compact-btn-ghost" x-show="db.permissions.operate" @click.stop="sync(olt)" :disabled="syncing.includes(olt.id)" title="Sinkronkan data OLT"><i data-lucide="refresh-cw" :class="{'spinning':syncing.includes(olt.id)}"></i><span x-text="syncing.includes(olt.id)?'Proses':'Sync'"></span></button>
-                            <button type="button" class="compact-btn-ghost" x-show="db.permissions.operate && supportsFeature(olt,'provision')" @click.stop="open('provision', olt)" title="Pasang ONU baru"><i data-lucide="plus"></i><span>ONU</span></button>
+                            <button type="button" class="compact-btn-ghost compact-btn-onu" x-show="db.permissions.operate && supportsFeature(olt,'provision')" @click.stop="open('provision', olt)" :title="oltUncfgCount(olt) ? (oltUncfgCount(olt) + ' ONU baru menunggu didaftarkan') : 'Pasang ONU baru'"><i data-lucide="plus"></i><span>ONU</span><span class="uncfg-count-badge" x-show="oltUncfgCount(olt) > 0" x-text="oltUncfgCount(olt)"></span></button>
                             <button type="button" class="compact-btn-ghost" x-show="!db.permissions.operate || !supportsFeature(olt,'provision')" @click.stop="open('view', olt)" title="Detail Sistem OLT"><i data-lucide="eye"></i><span>Detail</span></button>
                         </div>
                     </article>

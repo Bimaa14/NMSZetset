@@ -75,4 +75,19 @@ class PhysicalProvisioningTest extends TestCase {
         $this->putJson('/onus/'.$onu->id.'/admin',['enabled'=>false])->assertOk();$this->assertSame('disable',$onu->fresh()->admin_state);$this->assertSame('working',$onu->fresh()->phase_state);
         $this->deleteJson('/onus/'.$onu->id)->assertOk();$this->assertFalse((bool)$onu->fresh()->is_present);$this->deleteJson('/onus/'.$onu->id)->assertNotFound();
     }
+    public function test_flexible_registration_without_service_profile_persists_uncfg_and_clears_applied_sn():void{
+        [$olt]=$this->prepare();
+        $this->getJson('/olts/'.$olt->id.'/unconfigured')->assertOk()->assertJsonCount(3,'onus')->assertJsonPath('onus.0.vendor','ZTE');
+        $olt->refresh();
+        $this->assertCount(3,$olt->unconfigured_onus);
+        $this->assertNotNull($olt->unconfigured_scanned_at);
+        $preview=$this->postJson('/olts/'.$olt->id.'/provision/preview',['mode'=>'registration','onu_type'=>'F609','frame'=>1,'slot'=>1,'port'=>3,'onu_index'=>2,'sn'=>'ZTEGC9945478','name'=>'Excellent Seven Hotel','description'=>'Site Monex'])->assertOk()->json();
+        $this->assertNull($preview['plan']['service_profile_id']);
+        $this->assertContains('name Excellent Seven Hotel',$preview['commands']);
+        $this->assertContains('description Site Monex',$preview['commands']);
+        $this->postJson('/olts/'.$olt->id.'/provision/apply',['plan_id'=>$preview['plan']['id'],'confirmation_token'=>$preview['confirmation_token']])->assertOk()->assertJsonPath('plan.status','applied');
+        $olt->refresh();
+        $this->assertCount(2,$olt->unconfigured_onus);
+        $this->assertNotContains('ZTEGC9945478',array_column($olt->unconfigured_onus,'sn'));
+    }
 }

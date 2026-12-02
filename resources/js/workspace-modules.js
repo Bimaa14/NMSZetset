@@ -73,11 +73,11 @@ export function workspaceModules(){return {
         window.scrollTo({top:0,behavior:'instant'});
     },
     onModuleOpen(type){
-        if(type==='provision'){this.loadServiceProfiles();this.provisionPlan=null;this.discovery={onus:[],ports:[],registered:[]};this.provisionForm={profile_id:'',frame:1,slot:1,port:1,onu_index:1,sn:'',name:'',pppoe_user:'',pppoe_password:''};}
+        if(type==='provision'){const row=this._pendingUncfgRow;this._pendingUncfgRow=null;this.initProvisionModal(row);}
         if(type==='backups'){this.restoreBackupId=null;this.restorePlan=null;this.restoreRows=[];this.restoreOnuId='';this.loadBackups();}
         if(type==='maps'){this.nodeForm=null;this.loadFtth();}
     },
-    onModuleClose(){this.provisionForm.pppoe_password='';this.provisionPlan=null;this.newToken='';this.profileForm.current_password='';this.profileForm.password='';this.profileForm.password_confirmation='';this.notificationForm.telegram_bot_token='';this.notificationForm.whatsapp_api_key='';this.powerForm=null;this.powerGroupForm=null;this.customerGroupForm=null;clearMap();},
+    onModuleClose(){this.provisionForm.pppoe_password='';this.provisionForm.mgmt_password='';this.provisionPlan=null;this.newToken='';this.profileForm.current_password='';this.profileForm.password='';this.profileForm.password_confirmation='';this.notificationForm.telegram_bot_token='';this.notificationForm.whatsapp_api_key='';this.powerForm=null;this.powerGroupForm=null;this.customerGroupForm=null;clearMap();},
     applyCustomerGroupPayload(data){
         this.customerGroupData={groups:data.groups||[],summary:data.summary||{total_groups:0,total_onus:0,grouped_onus:0,ungrouped_onus:0,with_vlan_onus:0,without_vlan_onus:0},available_vlans:data.available_vlans||[]};
         if(this.db)this.db.customer_groups=(data.groups||[]).map(g=>({id:g.id,name:g.name,color_hex:g.color_hex,vlan_ids:g.vlan_ids,name_keywords:g.name_keywords||[],description:g.description}));

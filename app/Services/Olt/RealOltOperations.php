@@ -186,6 +186,10 @@ class RealOltOperations
             }
             elseif ($scope === 'names') $updates['names_observed_at']=$stamp;
             elseif ($scope === 'optics' && (!$yotc || $opticalSamples > 0)) $updates['optical_observed_at']=$stamp;
+            if (array_key_exists('unconfigured_onus', $snapshot)) {
+                $updates['unconfigured_onus'] = $snapshot['unconfigured_onus'];
+                $updates['unconfigured_scanned_at'] = $stamp;
+            }
             $fresh->update($updates);
         });
         if ($statusChanges || $opticalChanges) {

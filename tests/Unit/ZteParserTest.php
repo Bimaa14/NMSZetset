@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\Olt\{OltConnectionException, ZteOnuDetailParser, ZteOutputParser, ZteTelnetClient};
+use App\Services\Olt\{OltConnectionException, ZteOnuDetailParser, ZteOutputParser, ZteProvisioningService, ZteTelnetClient};
 use Tests\TestCase;
 
 class ZteParserTest extends TestCase
@@ -226,5 +226,67 @@ CFG;
         $this->assertSame('untag', $ports[3]['vlan_mode']);
         $this->assertSame(['200'], $ports[3]['vlans']);
         $this->assertSame(['iptv'], $ports[3]['services']);
+    }
+
+    public function test_zte_provisioning_parses_gpon_onu_types_and_builds_flexible_bridge_mgmt_and_pppoe_cli(): void
+    {
+        $svc = app(ZteProvisioningService::class);
+        $types = $svc->onuTypes("ONU type name: ALL\nPON type: gpon\nDescription: Generic\n\nONU type name: ZTE-F401\nPON type: epon\nDescription: 1GE\n\nONU type name: F609\nPON type: gpon\nDescription: 4ETH,2POTS,4WIFI\n");
+        $this->assertSame(['ALL', 'F609'], array_column($types, 'name'));
+
+        $bridgeCmds = $svc->commands(null, [
+            '_flexible' => true,
+            'mode' => 'bridge_mgmt',
+            'onu_type' => 'F609',
+            'frame' => 1, 'slot' => 1, 'port' => 1, 'onu_index' => 5,
+            'sn' => 'ZTEGC9945478',
+            'name' => 'Hotel Test',
+            'upstream_profile' => 'STARBIZ-100',
+            'downstream_profile' => 'STARBIZ-100',
+            'vlan_id' => 461,
+            'svlan_id' => 150,
+            'enable_mgmt' => true,
+            'mgmt_upstream_profile' => 'UP-1M',
+            'mgmt_downstream_profile' => 'DOWN-1M',
+            'mgmt_vlan_id' => 88,
+            'mgmt_wan_profile' => 'MGMT-ONU',
+            'enable_remote_web' => true,
+            'lan_ports' => [
+                ['port' => 1, 'mode' => 'tag', 'vlan' => 461, 'priority' => 0],
+                ['port' => 2, 'mode' => 'trunk', 'vlans' => '100,200'],
+                ['port' => 3, 'mode' => 'transparent'],
+            ],
+        ], null, null, 'SecretMgmt');
+
+        $this->assertContains('service-port 1 vport 1 user-vlan 461 vlan 461 svlan 150', $bridgeCmds);
+        $this->assertContains('service-port 2 vport 2 user-vlan 88 vlan 88', $bridgeCmds);
+        $this->assertContains('wan-ip 1 mode pppoe username ZTEGC9945478 password SecretMgmt vlan-profile MGMT-ONU host 1', $bridgeCmds);
+        $this->assertContains('vlan port eth_0/1 mode tag vlan 461', $bridgeCmds);
+        $this->assertContains('vlan port eth_0/2 mode trunk', $bridgeCmds);
+        $this->assertContains('vlan port eth_0/2 vlan 100,200', $bridgeCmds);
+        $this->assertContains('vlan port eth_0/3 mode transparent', $bridgeCmds);
+        $this->assertContains('security-mgmt 212 state enable mode forward protocol web', $bridgeCmds);
+
+        $pppoeCmds = $svc->commands(null, [
+            '_flexible' => true,
+            'mode' => 'pppoe',
+            'onu_type' => 'ALL',
+            'frame' => 1, 'slot' => 1, 'port' => 8, 'onu_index' => 3,
+            'sn' => 'GPON0043603F',
+            'name' => 'Tn. Padli',
+            'upstream_profile' => '1GB',
+            'vlan_id' => 99,
+            'wan_profile' => 'SIMAYA',
+            'enable_ping' => true,
+            'enable_veip_nat' => true,
+        ], 'user1@isp', 'Pass123');
+
+        $this->assertContains('tcont 1 profile 1GB', $pppoeCmds);
+        $this->assertContains('wan-ip 1 mode pppoe username user1@isp password Pass123 vlan-profile SIMAYA host 1', $pppoeCmds);
+        $this->assertContains('vlan port veip_1 mode hybrid', $pppoeCmds);
+        $this->assertContains('pppoe 1 nat enable user user1@isp password Pass123', $pppoeCmds);
+
+        $this->expectException(OltConnectionException::class);
+        $svc->validateCustomCommands(['reload']);
     }
 }

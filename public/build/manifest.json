@@ -76,7 +76,7 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/app.css": {
-    "file": "assets/app-D4Z9R5M-.css",
+    "file": "assets/app-D6885piO.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -89,7 +89,7 @@
     "src": "resources/fonts/ibm-plex-sans-latin.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-BD4ZVM-f.js",
+    "file": "assets/app-C4oSA4ZF.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -116,7 +116,7 @@
     ]
   },
   "resources/js/traffic-chart.js": {
-    "file": "assets/traffic-chart-D_FvOHXz.js",
+    "file": "assets/traffic-chart-C3qA-z46.js",
     "name": "traffic-chart",
     "src": "resources/js/traffic-chart.js",
     "isDynamicEntry": true,

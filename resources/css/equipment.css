@@ -3116,3 +3116,418 @@ dialog.onu-search-dialog[open] {
         margin-left: 0;
     }
 }
+
+/* 14. Unconfigured ONU Banner, OLT Uncfg Drawer & Flexible ZTE Provisioning Modal */
+.uncfg-dashboard-banner {
+    margin-bottom: 14px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--amber) 30%, var(--line));
+    background: color-mix(in srgb, var(--amber) 6%, var(--panel));
+    overflow: hidden;
+}
+.uncfg-banner-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+}
+.uncfg-banner-copy {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    min-width: 0;
+}
+.uncfg-banner-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--amber);
+    background: color-mix(in srgb, var(--amber) 14%, transparent);
+    flex-shrink: 0;
+}
+.uncfg-banner-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--amber) 28%, var(--line));
+    background: var(--panel);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 550;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.uncfg-banner-toggle:hover {
+    border-color: var(--amber);
+    background: var(--panel-hover);
+}
+.uncfg-banner-toggle .chevron {
+    width: 14px;
+    height: 14px;
+    transition: transform 160ms ease;
+}
+.uncfg-banner-drawer {
+    padding: 0 14px 14px;
+    border-top: 1px solid color-mix(in srgb, var(--amber) 18%, var(--line));
+}
+.uncfg-table-wrap {
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+}
+.uncfg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.uncfg-table th {
+    padding: 8px 12px;
+    font-size: 10.5px;
+    background: var(--input);
+}
+.uncfg-table td {
+    padding: 9px 12px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+}
+.uncfg-table tbody tr.is-selected-uncfg {
+    background: var(--accent-soft);
+}
+.uncfg-regist-btn,
+.uncfg-pick-btn {
+    min-height: 29px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    gap: 5px !important;
+}
+.uncfg-regist-btn svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* Compact OLT Card + ONU Badge */
+.compact-btn-onu {
+    position: relative;
+}
+.uncfg-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    margin-left: 2px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--amber);
+    color: #111318;
+    line-height: 1;
+}
+
+/* OLT 1-PON View Uncfg Pill & Drawer */
+.pon-uncfg-pill {
+    border: 1px solid var(--line) !important;
+    background: var(--panel) !important;
+}
+.pon-uncfg-pill.has-items {
+    border-color: color-mix(in srgb, var(--amber) 45%, var(--line)) !important;
+    color: var(--amber) !important;
+    background: color-mix(in srgb, var(--amber) 8%, var(--panel)) !important;
+}
+.pon-uncfg-pill.is-open {
+    border-color: var(--cyan) !important;
+    color: var(--accent-ink) !important;
+    background: var(--accent-soft) !important;
+}
+.pon-uncfg-pill svg {
+    width: 13px;
+    height: 13px;
+}
+.pon-uncfg-drawer {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--amber) 30%, var(--line));
+    background: var(--input);
+}
+.pon-uncfg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.pon-uncfg-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.pon-uncfg-actions .btn {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 11px;
+}
+
+/* Smart Provisioning Modal */
+.prov-shell {
+    gap: 14px;
+}
+.prov-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.prov-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.prov-topbar-left .btn {
+    min-height: 34px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+}
+.prov-topbar-left .btn svg {
+    width: 13px;
+    height: 13px;
+}
+.prov-card {
+    padding: 14px 16px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--input);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.prov-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.prov-card-head strong {
+    font-size: 12.5px;
+    font-weight: 650;
+}
+.prov-mode-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.prov-mode-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--input);
+    border: 1px solid var(--line);
+}
+.prov-mode-tabs button {
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 550;
+    cursor: pointer;
+}
+.prov-mode-tabs button:hover {
+    color: var(--text);
+}
+.prov-mode-tabs button.is-active {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-color: color-mix(in srgb, var(--cyan) 32%, var(--line));
+}
+.prov-preset-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.prov-preset-select select {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    border-radius: 7px;
+}
+.prov-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.prov-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.prov-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+.prov-subblock {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.prov-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 4px;
+}
+.prov-check {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 7px !important;
+    font-size: 12px !important;
+    color: var(--text) !important;
+    cursor: pointer;
+}
+.prov-check input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    min-height: 0 !important;
+    accent-color: var(--primary);
+}
+.prov-lan-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.prov-lan-head strong {
+    font-size: 12px;
+}
+.prov-lan-scope {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+}
+.prov-lan-scope button {
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 550;
+    cursor: pointer;
+}
+.prov-lan-scope button.is-active {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+.prov-lan-matrix {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.prov-lan-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+}
+.prov-lan-row select {
+    flex: 1 1 110px;
+    min-width: 0;
+}
+.prov-lan-row input {
+    flex: 0 1 88px;
+    min-width: 64px;
+}
+.prov-lan-row select,
+.prov-lan-row input {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+}
+.prov-lan-label {
+    width: 44px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--text);
+}
+.prov-cli-textarea {
+    width: 100%;
+    font-size: 11.5px !important;
+    line-height: 1.55;
+    padding: 10px 12px !important;
+    resize: vertical;
+}
+.prov-preview-box {
+    border-color: color-mix(in srgb, var(--cyan) 34%, var(--line)) !important;
+}
+.prov-clone-search {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px;
+}
+.prov-clone-search svg {
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    flex-shrink: 0;
+}
+.prov-clone-search input {
+    border: 0 !important;
+    background: transparent !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    flex: 1;
+    width: 100%;
+}
+.prov-clone-search input:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}
+@media (max-width: 780px) {
+    .prov-grid-3,
+    .prov-grid-4,
+    .prov-grid-5,
+    .prov-lan-matrix {
+        grid-template-columns: 1fr !important;
+    }
+    .prov-grid-5 > label[style*="span 2"] {
+        grid-column: span 1 !important;
+    }
+    .uncfg-banner-bar {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 560px) {
+    .uncfg-col-state,
+    .uncfg-col-vendor {
+        display: none;
+    }
+    .uncfg-table th,
+    .uncfg-table td {
+        padding: 7px 6px;
+        font-size: 11px;
+    }
+}

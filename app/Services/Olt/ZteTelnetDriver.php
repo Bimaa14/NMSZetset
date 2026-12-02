@@ -174,6 +174,16 @@ class ZteTelnetDriver
             if (! $snapshot['complete_inventory'] && ! $snapshot['ports']) {
                 throw new OltConnectionException('Waktu Sync habis sebelum inventaris port dapat dibaca.', 'timeout');
             }
+            if (in_array($scope, ['full', 'inventory'], true) && microtime(true) < $deadline) {
+                try {
+                    $uncfgRaw = $client->command('show gpon onu uncfg', maxDuration: min(12.0, max(3.0, $deadline - microtime(true))));
+                    $snapshot['unconfigured_onus'] = app(ZteProvisioningService::class)->unconfigured($uncfgRaw);
+                } catch (OltConnectionException $e) {
+                    if (! in_array($e->reason, ['command_rejected', 'parse_failed', 'timeout'], true)) {
+                        throw $e;
+                    }
+                }
+            }
             // Commit identity/status before any slow OMCI query can exhaust the request.
             if ($inventoryReady) {
                 $inventoryReady($snapshot);

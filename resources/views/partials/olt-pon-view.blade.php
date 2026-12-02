@@ -37,7 +37,7 @@
                 <i data-lucide="rotate-cw" :class="{'spinning': directoryBusy}"></i>
                 <span>Muat ulang</span>
             </button>
-            <button type="button" class="btn primary" x-show="db.permissions.operate && selected && supportsFeature(selected,'provision')" @click="open('provision', selected)">
+            <button type="button" class="btn primary" x-show="db.permissions.operate && selected && supportsFeature(selected,'provision')" @click.stop="open('provision', selected)">
                 <i data-lucide="plus"></i>
                 <span>Pasang ONU</span>
             </button>
@@ -79,6 +79,11 @@
 
         <div class="pon-filters-row">
             <div class="onu-quick-filters" role="group" aria-label="Filter status ONU pada PON">
+                <button type="button" class="pon-uncfg-pill" :class="{'has-items': oltUncfgCount(selected) > 0, 'is-open': ponUncfgOpen}" x-show="db.permissions.operate && selected && supportsFeature(selected,'provision')" @click="ponUncfgOpen = !ponUncfgOpen; if (ponUncfgOpen && !oltUncfgCount(selected) && selected.connection_mode === 'real') scanOltUnconfigured(selected)" :aria-expanded="ponUncfgOpen">
+                    <i data-lucide="radio-tower"></i>
+                    <span>Belum terkonfigurasi</span>
+                    <span class="power-filter-count mono" x-text="oltUncfgCount(selected)"></span>
+                </button>
                 <button type="button" @click="onuStatus='all'" :aria-pressed="onuStatus==='all'">
                     <span>Semua</span>
                     <span class="power-filter-count" x-text="onuScopeSummary.total ?? 0"></span>
@@ -122,6 +127,53 @@
                     </select>
                 </label>
             </div>
+        </div>
+
+        <div class="pon-uncfg-drawer" x-show="ponUncfgOpen && selected && supportsFeature(selected,'provision')" x-cloak>
+            <div class="pon-uncfg-head">
+                <div>
+                    <strong>ONU Belum Terkonfigurasi <span class="mono muted small">(show gpon onu uncfg)</span></strong>
+                    <span class="muted small" x-text="selected?.unconfigured_scanned_at ? ('· Dipindai ' + time(selected.unconfigured_scanned_at)) : '· Klik Pindai untuk cek live di OLT'"></span>
+                </div>
+                <div class="pon-uncfg-actions">
+                    <button type="button" class="btn secondary" :disabled="selected && scanningOltIds.includes(selected.id)" @click="scanOltUnconfigured(selected)">
+                        <i data-lucide="refresh-cw" :class="{'spinning': selected && scanningOltIds.includes(selected.id)}"></i>
+                        <span x-text="selected && scanningOltIds.includes(selected.id) ? 'Memindai…' : 'Pindai Uncfg'"></span>
+                    </button>
+                    <button type="button" class="icon-button" @click="ponUncfgOpen = false" aria-label="Tutup daftar unconfigured"><i data-lucide="x"></i></button>
+                </div>
+            </div>
+            <div class="table-scroll uncfg-table-wrap" x-show="oltUncfgCount(selected) > 0">
+                <table class="uncfg-table">
+                    <thead>
+                        <tr>
+                            <th>Posisi PON</th>
+                            <th>Serial Number</th>
+                            <th>Vendor</th>
+                            <th class="uncfg-col-state">State</th>
+                            <th style="text-align:right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="(item, idx) in (selected?.unconfigured_onus || [])" :key="item.sn + '-' + idx">
+                            <tr>
+                                <td class="mono" x-text="item.frame + '/' + item.slot + '/' + item.port"></td>
+                                <td class="mono"><strong x-text="item.sn"></strong></td>
+                                <td><span class="tag" x-text="item.vendor || detectOnuVendor(item.sn)"></span></td>
+                                <td class="muted small uncfg-col-state" x-text="item.state || 'unknown'"></td>
+                                <td style="text-align:right">
+                                    <button type="button" class="btn primary uncfg-regist-btn" @click.stop="openProvisionForOnu(selected, item)">
+                                        <i data-lucide="plus"></i><span>Regist ONU</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted small" style="margin:8px 0 0" x-show="!oltUncfgCount(selected) && !(selected && scanningOltIds.includes(selected.id))">
+                Tidak ada ONU unconfigured yang terdeteksi saat ini. Pastikan kabel optik ONU baru sudah terpasang lalu klik <strong>Pindai Uncfg</strong>.
+            </p>
         </div>
 
         <div class="pon-ratio-bar">

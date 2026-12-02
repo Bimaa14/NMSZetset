@@ -26,8 +26,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/service-profiles',[\App\Http\Controllers\ProvisioningController::class,'saveProfile']);
     Route::put('/service-profiles/{id}',[\App\Http\Controllers\ProvisioningController::class,'saveProfile']);
     Route::delete('/service-profiles/{id}',[\App\Http\Controllers\ProvisioningController::class,'deleteProfile']);
-    Route::get('/olts/{id}/unconfigured',[\App\Http\Controllers\ProvisioningController::class,'discover'])->middleware('throttle:10,1');
-    Route::post('/olts/{id}/provision/preview',[\App\Http\Controllers\ProvisioningController::class,'preview'])->middleware('throttle:10,1');
+    Route::get('/olts/{id}/unconfigured',[\App\Http\Controllers\ProvisioningController::class,'discover'])->middleware([\App\Http\Middleware\ReleasePollingSession::class,'throttle:20,1']);
+    Route::get('/olts/{id}/provision/profiles',[\App\Http\Controllers\ProvisioningController::class,'oltProfiles'])->middleware([\App\Http\Middleware\ReleasePollingSession::class,'throttle:20,1']);
+    Route::get('/olts/{id}/onus/{onuId}/provision-template',[\App\Http\Controllers\ProvisioningController::class,'cloneTemplate'])->whereNumber('onuId')->middleware([\App\Http\Middleware\ReleasePollingSession::class,'throttle:20,1']);
+    Route::post('/olts/{id}/provision/preview',[\App\Http\Controllers\ProvisioningController::class,'preview'])->middleware('throttle:15,1');
     Route::post('/olts/{id}/provision/apply',[\App\Http\Controllers\ProvisioningController::class,'apply'])->middleware('throttle:10,1');
     Route::put('/preferences',[\App\Http\Controllers\WorkspaceSettingsController::class,'preferences']);
     Route::get('/olts/{id}/backups',[\App\Http\Controllers\WorkspaceSettingsController::class,'backups']);

@@ -114,6 +114,8 @@ class DashboardController extends Controller
                 'los_onus' => (int) ($onuAgg->los_onus ?? 0),
                 'weak_onus' => (int) ($onuAgg->weak_onus ?? 0),
                 'degraded_onus' => count(app(\App\Services\OpticalAnalysis::class)->forTenant($tenant->id)['degraded_ids']),
+                'unconfigured_onus' => (int) $olts->sum(fn ($o) => count($o->unconfigured_onus ?? [])),
+                'unconfigured_olts' => (int) $olts->filter(fn ($o) => count($o->unconfigured_onus ?? []) > 0)->count(),
             ],
             'power_summary' => [
                 'total' => $powerRows->count(),
