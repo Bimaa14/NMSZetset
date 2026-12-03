@@ -105,7 +105,20 @@ class YotcHttpDriver
     {
         $client = app(YotcHttpClient::class);
         try {
-            $client->connect($olt);
+            try {
+                $client->connect($olt);
+            } catch (OltConnectionException $e) {
+                if (! in_array($e->reason, ['http_connection', 'timeout', 'connect_failed', 'connection_failed'], true)) {
+                    throw $e;
+                }
+                $client->close();
+                if (! app()->runningUnitTests()) {
+                    usleep(300000);
+                }
+                $client = app(YotcHttpClient::class);
+                $client->connect($olt);
+            }
+
             return $action($client);
         } finally {
             $client->close();

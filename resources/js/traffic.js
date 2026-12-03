@@ -3,7 +3,7 @@ let chartMod=null;
 let chartModPromise=null;
 const ensureChartMod=()=>chartMod?Promise.resolve(chartMod):(chartModPromise??=import('./traffic-chart').then(m=>(chartMod=m)));
 export function trafficModule(){return {
-    trafficAbort:null,trafficTarget:null,trafficRange:'live',trafficData:null,trafficError:'',trafficBusy:false,trafficLiveTicking:false,trafficTimer:null,trafficEpoch:0,trafficPaused:false,trafficPollSeconds:2,trafficHover:0,trafficPinned:true,trafficDateMode:'date',trafficFrom:'',trafficTo:'',trafficCustom:null,trafficChartMode:'select',trafficDownloadMenu:false,
+    trafficAbort:null,trafficTarget:null,trafficRange:'live',trafficData:null,trafficError:'',trafficNotice:'',trafficBusy:false,trafficLiveTicking:false,trafficTimer:null,trafficEpoch:0,trafficPaused:false,trafficPollSeconds:2,trafficHover:0,trafficPinned:true,trafficDateMode:'date',trafficFrom:'',trafficTo:'',trafficCustom:null,trafficChartMode:'select',trafficDownloadMenu:false,
     trafficPresets:[['live','Live Traffic'],['30','30 Menit'],['60','1 Jam'],['360','6 Jam'],['1440','24 Jam'],['10080','7 Hari'],['43200','30 Hari']],
     async openTraffic(kind,entity){
         const olt=kind==='onus'?this.oltForOnu(entity):this.db.olts.find(item=>item.id===entity.olt_id)||this.selected;
@@ -17,17 +17,24 @@ export function trafficModule(){return {
         this.trafficChartMode='select';
         this.trafficPaused=false;
         this.trafficData=null;
+        this.trafficNotice='';
         this.trafficHover=0;
         this.trafficPinned=true;
         this.trafficCustom=null;
         this.$refs.trafficDialog.showModal();
+        this.$nextTick(()=>{
+            if(!this.$refs.trafficDialog)return;
+            this.$refs.trafficDialog.scrollTop=0;
+            const body=this.$refs.trafficDialog.querySelector('.traffic-body');
+            if(body)body.scrollTop=0;
+        });
         const epoch=this.trafficEpoch;
         await this.loadTraffic(false);
         if(epoch===this.trafficEpoch&&!this.trafficPaused)await this.loadTraffic(true);
     },
     suspendTraffic(){this.trafficEpoch++;clearTimeout(this.trafficTimer);this.trafficTimer=null;this.trafficAbort?.abort();this.trafficAbort=null;this.trafficBusy=false;this.trafficLiveTicking=false;},
-    closeTraffic(){this.suspendTraffic();chartMod?.destroyTrafficChart(this.$refs.trafficCanvas);this.trafficDownloadMenu=false;this.trafficEpoch++;clearTimeout(this.trafficTimer);this.$refs.trafficDialog?.close();this.trafficTarget=null;this.trafficBusy=false;this.trafficLiveTicking=false;},
-    async setTrafficRange(range){this.suspendTraffic();chartMod?.destroyTrafficChart(this.$refs.trafficCanvas);this.trafficChartMode='select';this.trafficEpoch++;clearTimeout(this.trafficTimer);this.trafficBusy=false;this.trafficLiveTicking=false;this.trafficRange=range;this.trafficPinned=true;if(range!=='custom')this.syncTrafficPresetDates();this.trafficPaused=false;await this.loadTraffic(range==='live');},
+    closeTraffic(){this.suspendTraffic();chartMod?.destroyTrafficChart(this.$refs.trafficCanvas);this.trafficDownloadMenu=false;this.trafficNotice='';this.trafficEpoch++;clearTimeout(this.trafficTimer);this.$refs.trafficDialog?.close();this.trafficTarget=null;this.trafficBusy=false;this.trafficLiveTicking=false;},
+    async setTrafficRange(range){this.suspendTraffic();chartMod?.destroyTrafficChart(this.$refs.trafficCanvas);this.trafficChartMode='select';this.trafficNotice='';this.trafficEpoch++;clearTimeout(this.trafficTimer);this.trafficBusy=false;this.trafficLiveTicking=false;this.trafficRange=range;this.trafficPinned=true;if(range!=='custom')this.syncTrafficPresetDates();this.trafficPaused=false;await this.loadTraffic(range==='live');},
     syncTrafficPresetDates(data=null){const end=data?.to||Date.now(),start=data?.from||(Number(end)-(this.trafficRange==='live'?2:Number(this.trafficRange))*60000);this.trafficDateMode='date';this.trafficFrom=wibDate(start);this.trafficTo=wibDate(end);},
     async applyTrafficDates(){
         if(!this.trafficFrom||!this.trafficTo){this.trafficError='Isi tanggal atau bulan awal dan akhir.';return;}
@@ -85,6 +92,8 @@ export function trafficModule(){return {
             longRange:false,
         };
         this.trafficData=nextData;
+        if(point.rx_bps==null&&point.tx_bps==null)this.trafficNotice='Baseline counter diterima; menghitung laju Mbps pada sampel berikutnya…';
+        else this.trafficNotice='';
         if(this.trafficPinned)this.trafficHover=Math.max(0,existing.length-1);
         else this.trafficHover=Math.min(this.trafficHover,Math.max(0,existing.length-1));
         this.$nextTick(async()=>{const m=await ensureChartMod();if(this.trafficTarget&&this.trafficRange==='live')m.renderTrafficChart(this.$refs.trafficCanvas,nextData);});
@@ -113,11 +122,13 @@ export function trafficModule(){return {
                     // Only lock contention is silent; permission/identity failures stay visible.
                     skipped=e.reason==='read_busy'||(e.status===409&&e.message==='OLT sedang menjalankan operasi lain. Tunggu hingga selesai.');
                     if(e.name==='AbortError')return;
-                    if(!skipped&&epoch===this.trafficEpoch){this.trafficError=e.message;if([403,422].includes(e.status)||e.reason==='authentication_failed')this.trafficPaused=true;}
+                    if(!skipped&&epoch===this.trafficEpoch){this.trafficError=e.message;this.trafficNotice='';if([403,422].includes(e.status)||e.reason==='authentication_failed')this.trafficPaused=true;}
                 }
                 if(epoch!==this.trafficEpoch)return;
-                // The first busy cycle still loads persisted history; later skips keep the exact plot.
-                if(skipped&&this.trafficData)return;
+                if(skipped){
+                    this.trafficNotice='Sesi baca OLT sedang dipakai proses lain; mencoba mengambil sampel berikutnya…';
+                    if(this.trafficData?.sample_count>0)return;
+                }
                 // Fast live path: append returned sample directly without a 2nd HTTP + SQL round-trip!
                 if(isIncrementalLive&&liveResult?.sample?.recorded_at){
                     this.applyLiveSampleInPlace(liveResult.sample);
@@ -143,6 +154,7 @@ export function trafficModule(){return {
                 }
             }
             this.trafficData=data;
+            if(data.sample_count>0&&(data.statistics?.rx?.current!=null||data.statistics?.tx?.current!=null))this.trafficNotice='';
             this.trafficHover=Math.max(0,data.points.length-1);
             this.$nextTick(async()=>{const m=await ensureChartMod();if(epoch===this.trafficEpoch)m.renderTrafficChart(this.$refs.trafficCanvas,data);});
         }catch(e){

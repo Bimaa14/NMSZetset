@@ -174,7 +174,7 @@ class ZteTelnetDriver
             if (! $snapshot['complete_inventory'] && ! $snapshot['ports']) {
                 throw new OltConnectionException('Waktu Sync habis sebelum inventaris port dapat dibaca.', 'timeout');
             }
-            if (in_array($scope, ['full', 'inventory'], true) && microtime(true) < $deadline) {
+            if ($snapshot['complete_inventory'] && in_array($scope, ['full', 'inventory'], true) && microtime(true) < $deadline) {
                 try {
                     $uncfgRaw = $client->command('show gpon onu uncfg', maxDuration: min(12.0, max(3.0, $deadline - microtime(true))));
                     $snapshot['unconfigured_onus'] = app(ZteProvisioningService::class)->unconfigured($uncfgRaw);
@@ -389,7 +389,7 @@ class ZteTelnetDriver
             }
 
             return $output;
-        });
+        }, false);
     }
 
     private function verifyRebootOnDevice(CliClient $client, string $interface, Onu $onu): bool
@@ -435,11 +435,23 @@ class ZteTelnetDriver
         return false;
     }
 
-    private function session(Olt $olt, callable $work): mixed
+    private function session(Olt $olt, callable $work, bool $retryConnect = true): mixed
     {
         $client = $this->client($olt);
         try {
-            $client->connect($olt);
+            try {
+                $client->connect($olt);
+            } catch (OltConnectionException $e) {
+                if (! $retryConnect || ! in_array($e->reason, ['connect_failed', 'timeout', 'disconnected', 'socket_error', 'ssh_connection'], true)) {
+                    throw $e;
+                }
+                $client->close();
+                if (! app()->runningUnitTests()) {
+                    usleep(300000);
+                }
+                $client = $this->client($olt);
+                $client->connect($olt);
+            }
 
             return $work($client);
         } finally {

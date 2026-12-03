@@ -142,4 +142,59 @@ class TrafficTest extends TestCase
         $this->getJson('/traffic/onus/'.$o->id.'?'.$query)->assertOk()->assertJsonPath('chart_baseline',null);
     }
 
+    public function test_snmp_falls_back_cleanly_when_discontinuity_oid_is_missing():void{
+        $o=$this->onu();$o->olt->update(['snmp_enabled'=>true]);$name=app(ZteTrafficCollectorService::class)->interface($o);
+        $snmp=\Mockery::mock(ZteSnmpDriver::class);
+        $snmp->shouldReceive('walk')->once()->andReturn(['.1.3.6.1.2.1.31.1.1.1.1.9'=>$name]);
+        $snmp->shouldReceive('get')->andReturnUsing(function($olt,$oids){
+            foreach($oids as $oid){
+                if(str_contains($oid,'.31.1.1.1.19.'))throw new OltConnectionException('noSuchInstance','snmp_failed');
+            }
+            return ['1500','2500','(6000) 0:01:00.00'];
+        });
+        $this->app->instance(ZteSnmpDriver::class,$snmp);
+        $this->actingAs($this->owner())->postJson('/traffic/onus/'.$o->id.'/live')
+            ->assertOk()
+            ->assertJsonPath('sample.source','snmp')
+            ->assertJsonPath('sample.rx_bytes','2500')
+            ->assertJsonPath('poll_after_seconds',1);
+    }
+
+    public function test_partial_snmp_if_mib_does_not_blacklist_snmp_for_entire_olt():void{
+        $o=$this->onu();$olt=$o->olt;$olt->update(['snmp_enabled'=>true]);
+        $olt->ports()->update(['observation_source'=>'real']);$olt->onus()->update(['observation_source'=>'real','phase_state'=>'working']);
+        $collector=app(ZteTrafficCollectorService::class);
+        $portName=$collector->interface($o->port);
+        $snmp=\Mockery::mock(ZteSnmpDriver::class);
+        $snmp->shouldReceive('walk')->once()->andReturn(['.1.3.6.1.2.1.31.1.1.1.1.1'=>$portName]);
+        $snmp->shouldReceive('get')->once()->andReturn(['1000','2000','0','5000']);
+        $this->app->instance(ZteSnmpDriver::class,$snmp);
+        $cli=\Mockery::mock(ZteTelnetClient::class);
+        $cli->shouldReceive('connect','close')->once()->andReturnNull();
+        $cli->shouldReceive('command')->andReturn($this->trafficOutput());
+        $this->app->instance(ZteTelnetClient::class,$cli);
+        $warnings=$this->app->make(ZteTrafficCollectorService::class)->poll($olt);
+        $this->assertSame([],$warnings);
+        $this->assertFalse(\Illuminate\Support\Facades\Cache::has('traffic:'.hash('sha256',$olt->id.'|'.$olt->ip_address.'|'.$olt->telnet_port.'|'.$olt->snmp_port.'|'.$olt->snmp_community_enc).':snmp-down'));
+        $this->assertDatabaseHas('port_traffic_logs',['olt_port_id'=>$o->olt_port_id,'source'=>'snmp']);
+        $this->assertDatabaseCount('port_traffic_logs',$olt->ports()->current()->count());
+        $this->assertDatabaseCount('onu_traffic_logs',$olt->onus()->current()->where('phase_state','working')->count());
+    }
+
+    public function test_partial_traffic_poll_does_not_wait_120s_failure_backoff():void{
+        $o=$this->onu();
+        $o->olt->update([
+            'monitoring_enabled'=>true,
+            'state_observed_at'=>now(),'names_observed_at'=>now(),'optical_observed_at'=>now(),'system_observed_at'=>now(),'last_backup_at'=>now(),
+            'traffic_observed_at'=>now()->subSeconds(20),
+        ]);
+        \App\Models\OltOperation::create([
+            'tenant_id'=>$o->olt->tenant_id,'olt_id'=>$o->olt_id,'actor_type'=>'System','kind'=>'traffic','stage'=>'traffic',
+            'status'=>'partial','warnings'=>['SNMP batch tidak lengkap; pembacaan dilanjutkan lewat CLI.'],
+            'completed_at'=>now()->subSeconds(20),
+        ]);
+        app(\App\Services\Olt\OltOperationService::class)->tick();
+        $this->assertDatabaseHas('olt_operations',['olt_id'=>$o->olt_id,'kind'=>'traffic','status'=>'queued']);
+    }
+
 }

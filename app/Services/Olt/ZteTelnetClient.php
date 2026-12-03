@@ -24,6 +24,8 @@ class ZteTelnetClient implements CliClient
 
     private array $secrets = [];
 
+    private bool $loggedIn = false;
+
     public function connect(Olt $olt): void
     {
         $this->close();
@@ -54,6 +56,7 @@ class ZteTelnetClient implements CliClient
             $this->readUntil('/password\h*:\h*$/i');
             $this->write($password."\r\n");
             $this->readUntil(self::PROMPT, true);
+            $this->loggedIn = true;
             $this->prepareSession($password);
         } catch (\Throwable $e) {
             $this->close();
@@ -115,7 +118,7 @@ class ZteTelnetClient implements CliClient
     private function drainCommandBuffer(): void
     {
         if(!is_resource($this->stream))throw new OltConnectionException('Sesi OLT belum terhubung.','disconnected');
-        $deadline=min($this->expiresAt,microtime(true)+0.2);$bytes=0;
+        $deadline=min($this->expiresAt,microtime(true)+0.25);$bytes=0;
         do{
             // Nonblocking drain, decoding IAC so option negotiation state remains valid.
             $chunk=stream_get_contents($this->stream,65536);
@@ -124,7 +127,7 @@ class ZteTelnetClient implements CliClient
             if($bytes>config('olt.max_output_bytes',4194304))throw new OltConnectionException('Buffer CLI melebihi batas.','output_limit');
             $read=[$this->stream];$write=[];$except=[];
             // ZTE may send a trailing table fragment/IAC negotiation in a later packet.
-            $remaining=min($bytes===0?0.012:0.05,$deadline-microtime(true));
+            $remaining=min($bytes===0?0.035:0.05,$deadline-microtime(true));
             if($remaining<=0)break;
             $ready=@stream_select($read,$write,$except,0,(int)($remaining*1000000));
             if($ready===false)throw new OltConnectionException('Gagal membersihkan buffer CLI.','socket_error');
@@ -330,8 +333,14 @@ class ZteTelnetClient implements CliClient
     public function close(): void
     {
         if (is_resource($this->stream)) {
+            if ($this->loggedIn && ! app()->runningUnitTests()) {
+                // Close VTY cleanly on ZTE/V-SOL so short-lived traffic/monitor polls do not leak sessions.
+                @fwrite($this->stream, "end\r\nexit\r\n");
+                @fflush($this->stream);
+            }
             fclose($this->stream);
         } $this->stream = null;
+        $this->loggedIn = false;
         $this->secrets = [];
     }
 

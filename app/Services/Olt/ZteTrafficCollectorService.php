@@ -17,6 +17,116 @@ class ZteTrafficCollectorService
         app(OltCapabilities::class)->requireFeature($entity->olt,'traffic');
         return app(RealOltOperations::class)->readOnly($entity->olt,fn()=>$this->collectUnlocked($entity));
     }
+    private function loadIfIndices(Olt $olt, string $key): array
+    {
+        $cached = Cache::get($key.':if-indices');
+        if (is_array($cached) && $cached !== []) {
+            return $cached;
+        }
+        $walkProbe = clone $olt;
+        $walkProbe->connection_timeout = max(4, (int) ($olt->connection_timeout ?: 5));
+        $map = $this->parseIfIndexWalk($this->snmp->walk($walkProbe, '.1.3.6.1.2.1.31.1.1.1.1'));
+        $hasGpon = false;
+        foreach (array_keys($map) as $label) {
+            if (str_contains($label, 'gpon-')) {
+                $hasGpon = true;
+                break;
+            }
+        }
+        if (! $hasGpon) {
+            try {
+                $map += $this->parseIfIndexWalk($this->snmp->walk($walkProbe, '.1.3.6.1.2.1.2.2.1.2'));
+            } catch (OltConnectionException) {
+                // Keep ifName results if ifDescr is unsupported on this firmware.
+            }
+        }
+        if ($map !== []) {
+            Cache::put($key.':if-indices', $map, 1800);
+        }
+
+        return $map;
+    }
+
+    private function parseIfIndexWalk(array $names): array
+    {
+        $map = [];
+        foreach ($names as $oid => $label) {
+            if (preg_match('/\.(\d+)$/', (string) $oid, $m)) {
+                $clean = trim((string) $label, " \t\r\n\"");
+                if ($clean !== '') {
+                    $map[$clean] = $m[1];
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    private function parseTimeticks(mixed $raw): ?float
+    {
+        $value = trim((string) $raw);
+        if (is_numeric($value)) {
+            return (float) $value;
+        }
+        if (preg_match('/\((\d+)\)/', $value, $m)) {
+            return (float) $m[1];
+        }
+
+        return null;
+    }
+
+    /** Probe full 64-bit counters first, then fall back to 64-bit without discontinuity or 32-bit counters. */
+    private function readSnmpBatch(Olt $probe, string $key, array $indices): array
+    {
+        $allModes = ['hc_full', 'hc_no_disc', 'if32'];
+        $preferred = Cache::get($key.':snmp-mode');
+        $modes = is_string($preferred) && in_array($preferred, $allModes, true)
+            ? array_values(array_unique([$preferred, ...$allModes]))
+            : $allModes;
+
+        $lastError = null;
+        foreach ($modes as $mode) {
+            $fields = match ($mode) {
+                'hc_full' => ['.1.3.6.1.2.1.31.1.1.1.6.', '.1.3.6.1.2.1.31.1.1.1.10.', '.1.3.6.1.2.1.31.1.1.1.19.'],
+                'hc_no_disc' => ['.1.3.6.1.2.1.31.1.1.1.6.', '.1.3.6.1.2.1.31.1.1.1.10.'],
+                'if32' => ['.1.3.6.1.2.1.2.2.1.10.', '.1.3.6.1.2.1.2.2.1.16.'],
+            };
+            $perInterface = count($fields);
+            $oids = [];
+            foreach ($indices as $index) {
+                foreach ($fields as $prefix) {
+                    $oids[] = $prefix.$index;
+                }
+            }
+            $oids[] = '.1.3.6.1.2.1.1.3.0';
+            try {
+                $values = $this->snmp->get($probe, $oids);
+                $uptime = $this->parseTimeticks(array_pop($values));
+                if (count($values) !== count($indices) * $perInterface || $uptime === null) {
+                    throw new OltConnectionException('Respons counter SNMP tidak lengkap.', 'snmp_failed');
+                }
+                $rows = [];
+                foreach (array_values($indices) as $i => $index) {
+                    $slice = array_slice($values, $i * $perInterface, $perInterface);
+                    $in = (string) ($slice[0] ?? '');
+                    $out = (string) ($slice[1] ?? '');
+                    $reset = $perInterface === 3 ? (string) ($slice[2] ?? '0') : '0';
+                    if (! ctype_digit($in) || ! ctype_digit($out)) {
+                        throw new OltConnectionException('Counter SNMP tidak valid.', 'snmp_failed');
+                    }
+                    $rows[] = ['in' => $in, 'out' => $out, 'reset' => $reset, 'uptime' => $uptime];
+                }
+                Cache::put($key.':snmp-mode', $mode, 1800);
+
+                return $rows;
+            } catch (OltConnectionException $e) {
+                $lastError = $e;
+            }
+        }
+
+        throw $lastError ?? new OltConnectionException('Counter SNMP tidak valid.', 'snmp_failed');
+    }
+
     public function collectUnlocked(Onu|OltPort $entity, mixed $client=null):array{
         app(OltCapabilities::class)->requireFeature($entity->olt,'traffic');
         $olt=$entity->olt;$name=$this->interface($entity);
@@ -25,21 +135,12 @@ class ZteTrafficCollectorService
         if($recent&&microtime(true)-$recent['at']<0.8)return $recent['data'];
         if($olt->snmp_enabled&&!Cache::has($key.':snmp-down')){
             try{
-                $indices=Cache::remember($key.':if-indices',1800,function()use($olt){
-                    $walkProbe=clone $olt;$walkProbe->connection_timeout=max(4,(int)($olt->connection_timeout?:5));
-                    $names=$this->snmp->walk($walkProbe,'.1.3.6.1.2.1.31.1.1.1.1');
-                    $map=[];
-                    foreach($names as $oid=>$label){
-                        if(preg_match('/\.(\d+)$/',$oid,$m))$map[trim((string)$label," \t\r\n\"")]=$m[1];
-                    }
-                    return $map;
-                });
+                $indices=$this->loadIfIndices($olt,$key);
                 $index=$indices[$name]??null;
                 if($index!==null){
                     $probe=clone $olt;$probe->connection_timeout=2;
-                    $v=$this->snmp->get($probe,['.1.3.6.1.2.1.31.1.1.1.6.'.$index,'.1.3.6.1.2.1.31.1.1.1.10.'.$index,'.1.3.6.1.2.1.31.1.1.1.19.'.$index,'.1.3.6.1.2.1.1.3.0']);
-                    if(!ctype_digit((string)$v[0])||!ctype_digit((string)$v[1])||!is_numeric($v[3]))throw new OltConnectionException('Counter SNMP tidak valid.','snmp_failed');
-                    return $this->persist($entity,['rx_bps'=>null,'tx_bps'=>null,'rx_bytes'=>(string)$v[1],'tx_bytes'=>(string)$v[0]],'snmp',(float)$v[3],(string)$v[2]);
+                    $sample=$this->readSnmpBatch($probe,$key,[$index])[0];
+                    return $this->persist($entity,['rx_bps'=>null,'tx_bps'=>null,'rx_bytes'=>$sample['out'],'tx_bytes'=>$sample['in']],'snmp',$sample['uptime'],$sample['reset']);
                 }
             }catch(OltConnectionException){Cache::put($key.':snmp-down',true,300);}
         }
@@ -78,39 +179,52 @@ class ZteTrafficCollectorService
         app(OltCapabilities::class)->requireFeature($olt,'traffic');
         $entities=$olt->ports()->current()->get()->concat($olt->onus()->current()->with('port')->where('phase_state','working')->get())->values();
         if($entities->isEmpty())return ['Belum ada interface untuk traffic.'];
-        $key='traffic:cursor:'.$olt->id;$cursor=(int)Cache::get($key,0);$start=microtime(true);$warnings=[];$client=null;$count=0;
+        $key='traffic:cursor:'.$olt->id;$cursor=(int)Cache::get($key,0);$start=microtime(true);$warnings=[];$client=null;$count=0;$cliTargets=[];
+        $connKey=$this->connectionKey($olt);
         try{
-            if($olt->snmp_enabled&&!Cache::has($this->connectionKey($olt).':snmp-down')){
+            if($olt->snmp_enabled&&!Cache::has($connKey.':snmp-down')){
                 try{
-                    $indices=Cache::remember($this->connectionKey($olt).':if-indices',1800,function()use($olt){
-                        $walkProbe=clone $olt;$walkProbe->connection_timeout=max(4,(int)($olt->connection_timeout?:5));
-                        $names=$this->snmp->walk($walkProbe,'.1.3.6.1.2.1.31.1.1.1.1');
-                        $map=[];
-                        foreach($names as$oid=>$label)if(preg_match('/\.(\d+)$/',$oid,$m))$map[trim((string)$label," \t\r\n\"")]=$m[1];
-                        return $map;
-                    });
+                    $indices=$this->loadIfIndices($olt,$connKey);
                     $probe=clone $olt;$probe->connection_timeout=2;
-                    while($count<$entities->count()&&microtime(true)-$start<20){
-                        $batch=[];$oids=[];
-                        for($j=0;$j<20&&$count+$j<$entities->count();$j++){
-                            $entity=$entities[($cursor+$count+$j)%$entities->count()];$entity->setRelation('olt',$olt);$index=$indices[$this->interface($entity)]??null;
-                            if($index===null)throw new OltConnectionException('Interface tidak tersedia di IF-MIB.','snmp_failed');
-                            $batch[]=$entity;foreach([6,10,19]as$field)$oids[]='.1.3.6.1.2.1.31.1.1.1.'.$field.'.'.$index;
-                        }
-                        $oids[]='.1.3.6.1.2.1.1.3.0';$values=$this->snmp->get($probe,$oids);$uptime=array_pop($values);
-                        if(count($values)!==count($batch)*3||!is_numeric($uptime))throw new OltConnectionException('Respons counter SNMP tidak lengkap.','snmp_failed');
-                        foreach($batch as$j=>$entity){[$in,$out,$reset]=array_slice($values,$j*3,3);if(!ctype_digit((string)$in)||!ctype_digit((string)$out))throw new OltConnectionException('Counter SNMP tidak valid.','snmp_failed');
-                            $this->persist($entity,['rx_bps'=>null,'tx_bps'=>null,'rx_bytes'=>(string)$out,'tx_bytes'=>(string)$in],'snmp',(float)$uptime,(string)$reset);$count++;
-                        }
+                    $indexed=[];$missing=[];
+                    for($i=0;$i<$entities->count();$i++){
+                        $entity=$entities[($cursor+$i)%$entities->count()];
+                        $entity->setRelation('olt',$olt);
+                        $index=$indices[$this->interface($entity)]??null;
+                        if($index!==null)$indexed[]=['entity'=>$entity,'index'=>$index];
+                        else $missing[]=$entity;
                     }
-                    $olt->update(['traffic_observed_at'=>now()]);return [];
-                }catch(OltConnectionException $e){Cache::put($this->connectionKey($olt).':snmp-down',true,300);$warnings[]='SNMP batch tidak lengkap; pembacaan dilanjutkan lewat CLI.';}
+                    if($indexed===[])throw new OltConnectionException('Interface tidak tersedia di IF-MIB.','snmp_failed');
+                    $offset=0;
+                    while($offset<count($indexed)&&microtime(true)-$start<20){
+                        $slice=array_slice($indexed,$offset,20);
+                        $rows=$this->readSnmpBatch($probe,$connKey,array_column($slice,'index'));
+                        foreach($slice as $j=>$item){
+                            $sample=$rows[$j];
+                            $this->persist($item['entity'],['rx_bps'=>null,'tx_bps'=>null,'rx_bytes'=>$sample['out'],'tx_bytes'=>$sample['in']],'snmp',$sample['uptime'],$sample['reset']);
+                            $count++;
+                        }
+                        $offset+=count($slice);
+                    }
+                    if($missing===[]){$olt->update(['traffic_observed_at'=>now()]);return [];}
+                    $cliTargets=$missing;
+                }catch(OltConnectionException){Cache::put($connKey.':snmp-down',true,300);$warnings[]='SNMP batch tidak lengkap; pembacaan dilanjutkan lewat CLI.';}
             }
-            // A single CLI session serves the batch when SNMP is disabled or in cooldown.
-            if(!$olt->snmp_enabled||Cache::has($this->connectionKey($olt).':snmp-down')){$client=$this->driver->client($olt);$client->connect($olt);}
-            while($count<min(40,$entities->count())&&microtime(true)-$start<20){
-                $entity=$entities[($cursor+$count)%$entities->count()];$entity->setRelation('olt',$olt);$count++;
-                try{$this->collectUnlocked($entity,$client);}catch(OltConnectionException $e){$warnings[]=$e->getMessage();if(!in_array($e->reason,['command_rejected','traffic_unavailable']))break;}
+            // A single CLI session serves the batch when SNMP is disabled, in cooldown, or missing specific interfaces.
+            if($cliTargets!==[]||!$olt->snmp_enabled||Cache::has($connKey.':snmp-down')){
+                $pool=$cliTargets!==[]?collect($cliTargets):$entities;
+                $poolStart=$cliTargets!==[]?0:$cursor;
+                $client=$this->driver->client($olt);
+                try{$client->connect($olt);}catch(OltConnectionException $e){
+                    if(!in_array($e->reason,['connect_failed','timeout','disconnected','socket_error','ssh_connection'],true))throw $e;
+                    $client->close();if(!app()->runningUnitTests())usleep(300000);$client->connect($olt);
+                }
+                $cliDone=0;
+                while($cliDone<min(40,$pool->count())&&microtime(true)-$start<20){
+                    $entity=$pool[($poolStart+$cliDone)%$pool->count()];$entity->setRelation('olt',$olt);$cliDone++;
+                    if($cliTargets===[]){$count++;}
+                    try{$this->collectUnlocked($entity,$client);}catch(OltConnectionException $e){$warnings[]=$e->getMessage();if(!in_array($e->reason,['command_rejected','traffic_unavailable']))break;}
+                }
             }
         }finally{$client?->close();Cache::put($key,($cursor+$count)%$entities->count(),86400);}
         $olt->update(['traffic_observed_at'=>now()]);return array_values(array_unique($warnings));

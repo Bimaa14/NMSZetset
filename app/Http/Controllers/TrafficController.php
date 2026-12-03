@@ -18,9 +18,10 @@ class TrafficController extends Controller
         try{$data=['sample'=>$collector->collect($entity)];}
         catch(\App\Services\Olt\OltConnectionException $e){if($e->reason!=='read_busy')throw $e;$data=['skipped'=>true,'reason'=>'read_busy'];}
         $isSnmp = ($data['sample']['source'] ?? null) === 'snmp';
+        $needsBaselineDelta = isset($data['sample']) && ($data['sample']['rx_bps'] ?? null) === null && ($data['sample']['tx_bps'] ?? null) === null;
         $data['poll_after_seconds'] = $entity->olt->chassis_type === 'C1600'
             ? max(15, (int) config('olt.yotc_traffic_live_interval', 15))
-            : ($isSnmp ? 1 : 2);
+            : (($isSnmp || $needsBaselineDelta || isset($data['skipped'])) ? 1 : 2);
         return response()->json($data,isset($data['skipped'])?202:200)->header('Cache-Control','no-store');
     }
     public function history(Request $r,string $kind,int $id){

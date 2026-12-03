@@ -44,4 +44,25 @@ class OltConnectionStatusTest extends TestCase
         $this->assertSame('Online', $olt->fresh()->status);
         $this->assertSame('Unknown output', $olt->fresh()->last_connection_error);
     }
+
+    public function test_single_transient_background_poll_keeps_online_olt_online_until_confirmed(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        \Illuminate\Support\Facades\Cache::flush();
+        $olt = User::where('role', 'isp_owner')->first()->tenant->olts()->first();
+        $olt->update(['connection_mode'=>'real', 'status'=>'Online', 'last_connection_error'=>null]);
+        $driver = $this->mock(ZteTelnetDriver::class);
+        $driver->shouldReceive('view')->twice()->andThrow(new OltConnectionException('Timeout menunggu respons OLT.', 'timeout'));
+        $service = app(RealOltOperations::class);
+
+        try { $service->poll($olt, 'system', null, true); $this->fail('Expected transient failure'); }
+        catch (OltConnectionException $e) { $this->assertSame('timeout', $e->reason); }
+        $this->assertSame('Online', $olt->fresh()->status);
+        $this->assertNull($olt->fresh()->last_connection_error);
+
+        try { $service->poll($olt->fresh(), 'system', null, true); $this->fail('Expected confirmed failure'); }
+        catch (OltConnectionException $e) { $this->assertSame('timeout', $e->reason); }
+        $this->assertSame('Offline', $olt->fresh()->status);
+        $this->assertSame('Timeout menunggu respons OLT.', $olt->fresh()->last_connection_error);
+    }
 }

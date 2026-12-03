@@ -113,7 +113,7 @@ class OltOperationService
                 });
                 foreach ($schedules as $kind => [$field, $setting, $interval]) {
                     // An unavailable optional metric must not monopolize every monitor tick.
-                    $lastFailure = OltOperation::where('olt_id', $olt->id)->where('kind', $kind)->whereIn('status', ['failed', 'partial'])->latest('completed_at')->first();
+                    $lastFailure = OltOperation::where('olt_id', $olt->id)->where('kind', $kind)->where('status', 'failed')->latest('completed_at')->first();
                     $retryDelay = max(config('olt.poll_retry_seconds', 120), $interval);
                     if ($lastFailure?->completed_at?->gt(now()->subSeconds($retryDelay))) {
                         continue;
@@ -197,7 +197,7 @@ class OltOperationService
         $cooldownSeconds = match (true) {
             $failedStreak >= 2 => 300,
             $failedStreak === 1 => 120,
-            default => 45,
+            default => 15,
         };
 
         $lastAttemptAt = $latestSync?->completed_at ?? $latestSync?->created_at;
@@ -205,7 +205,7 @@ class OltOperationService
             return false;
         }
 
-        if ($failedStreak === 0 && $olt->last_connection_check_at && $olt->last_connection_check_at->gt(now()->subSeconds(45))) {
+        if ($failedStreak === 0 && $olt->last_connection_check_at && $olt->last_connection_check_at->gt(now()->subSeconds(15))) {
             return false;
         }
 

@@ -58,7 +58,7 @@ class RealOltOperations
         });
     }
 
-    public function poll(Olt $olt, string $scope, ?callable $progress = null): array
+    public function poll(Olt $olt, string $scope, ?callable $progress = null, bool $background = false): array
     {
         app(OltCapabilities::class)->requireOperation($olt, $scope);
         if ($scope === 'backup') return $this->monitoring($olt,function()use($olt){
@@ -67,9 +67,9 @@ class RealOltOperations
             \App\Models\OltBackup::create(['tenant_id'=>$olt->tenant_id,'olt_id'=>$olt->id,'configuration'=>$config,'checksum'=>hash('sha256',$config),'bytes'=>strlen($config),'created_at'=>now()]);
             $olt->update(['last_backup_at'=>now()]);return [];
         });
-        if ($scope === 'system') return $this->view($olt);
+        if ($scope === 'system') return $this->view($olt, $background);
         if ($scope === 'traffic') return $this->monitoring($olt,fn()=>app(OltTrafficService::class)->poll($olt));
-        return $this->monitoring($olt, function () use ($olt, $scope, $progress) {
+        return $this->monitoring($olt, function () use ($olt, $scope, $progress, $background) {
             @set_time_limit(300);
             $signature = $this->signature($olt);
             try {
@@ -77,7 +77,7 @@ class RealOltOperations
                 $snapshot = $this->driver($olt)->snapshot($olt, $save, $scope, $progress);
                 $this->persistSnapshot($olt, $snapshot, $signature, $scope === 'optics', $scope);
                 return $snapshot['warnings'];
-            } catch (OltConnectionException $e) { $this->failed($olt, $e); throw $e; }
+            } catch (OltConnectionException $e) { $this->failed($olt, $e, $background); throw $e; }
         });
     }
 
@@ -176,6 +176,7 @@ class RealOltOperations
                 }
             }
             $updates = ['status'=>'Online','last_connection_error'=>null,'last_connection_check_at'=>$stamp];
+            \Illuminate\Support\Facades\Cache::forget($this->transientFailKey($fresh));
             if ($scope === 'full') {
                 $updates += $this->systemValues($snapshot) + ['last_sync_at'=>$stamp,'state_observed_at'=>$stamp,'names_observed_at'=>$stamp];
                 if (!$yotc || $opticalSamples > 0) $updates['optical_observed_at'] = $stamp;
@@ -204,10 +205,10 @@ class RealOltOperations
         }
     }
 
-    public function view(Olt $olt): array
+    public function view(Olt $olt, bool $background = false): array
     {
         app(OltCapabilities::class)->requireOperation($olt, 'system');
-        return $this->monitoring($olt, function () use ($olt) {
+        return $this->monitoring($olt, function () use ($olt, $background) {
             $signature = $this->signature($olt);
             try {
                 $snapshot = $this->driver($olt)->view($olt);
@@ -216,11 +217,12 @@ class RealOltOperations
                 if (! $fresh || $this->signature($fresh) !== $signature) {
                     throw new OltConnectionException('Konfigurasi OLT berubah. Buka ulang detail.', 'configuration_changed');
                 }
+                \Illuminate\Support\Facades\Cache::forget($this->transientFailKey($fresh));
                 $fresh->update($this->systemValues($snapshot));
 
                 return $snapshot['warnings'];
             } catch (OltConnectionException $e) {
-                $this->failed($olt, $e);
+                $this->failed($olt, $e, $background);
                 throw $e;
             }
         });
@@ -259,12 +261,39 @@ class RealOltOperations
         return hash('sha256', json_encode(array_intersect_key($olt->getAttributes(), array_flip(['chassis_type', 'connection_mode', 'cli_transport', 'connection_timeout', 'ip_address', 'telnet_port', 'telnet_user', 'telnet_pass_enc', 'snmp_port', 'snmp_community_enc', 'snmp_enabled', 'ssh_host_key_sha256']))));
     }
 
-    private function failed(Olt $olt, OltConnectionException $error): void
+    private function transientFailKey(Olt $olt): string
     {
+        return 'nms:olt-transient-fail:'.$olt->tenant_id.':'.$olt->id;
+    }
+
+    private function failed(Olt $olt, OltConnectionException $error, bool $background = false): void
+    {
+        $transientReasons = ['connect_failed', 'connection_failed', 'timeout', 'disconnected', 'socket_error', 'ssh_connection', 'http_connection'];
+        $isTransient = in_array($error->reason, $transientReasons, true);
+
+        if ($background && $isTransient) {
+            $fresh = Olt::whereKey($olt->id)->first(['id', 'tenant_id', 'status']);
+            if ($fresh && $fresh->status === 'Online') {
+                $key = $this->transientFailKey($fresh);
+                $streak = (int) \Illuminate\Support\Facades\Cache::get($key, 0) + 1;
+                \Illuminate\Support\Facades\Cache::put($key, $streak, 600);
+                if ($streak < 2) {
+                    \Illuminate\Support\Facades\Log::warning('Transient background OLT connection blip ignored', [
+                        'olt_id' => $olt->id,
+                        'reason' => $error->reason,
+                        'error' => $error->getMessage(),
+                    ]);
+                    Olt::whereKey($olt->id)->update(['last_connection_check_at' => now()]);
+
+                    return;
+                }
+            }
+        }
+
         $updates = ['last_connection_error' => $error->getMessage(), 'last_connection_check_at' => now()];
         // Offline describes the management connection, not the physical ONU state.
         // Parser/optional-command failures do not prove that the OLT is unreachable.
-        if (in_array($error->reason, ['connect_failed', 'connection_failed', 'timeout', 'disconnected', 'socket_error', 'ssh_connection', 'http_connection', 'authentication_failed'], true)) {
+        if ($isTransient || $error->reason === 'authentication_failed') {
             $updates['status'] = 'Offline';
         }
         Olt::whereKey($olt->id)->update($updates);

@@ -29,7 +29,7 @@ class PollOlt implements ShouldQueue {
                 $range=$op->kind==='sync'?($op->stage==='inventory'?50:25):100;
                 $op->update(['progress'=>min(99,$base+(int)($percent*$range/100)),'current_step'=>$step,'heartbeat_at'=>now()]);
             };
-            if($olt->connection_mode==='real') $warnings=$real->poll($olt,$op->stage,$progress);
+            if($olt->connection_mode==='real') $warnings=$real->poll($olt,$op->stage,$progress,$op->actor_type==='System');
             else { $demo->sync($olt); $warnings=[]; }
             $op->warnings=array_values(array_unique(array_merge($op->warnings??[],$warnings)));
             if($op->kind==='sync' && $olt->connection_mode==='real' && in_array($op->stage,['inventory','names'],true)) {
