@@ -60,6 +60,67 @@ export function provisioningModule() {
         cloneLoading: false,
         clonedFromLabel: '',
         _pendingUncfgRow: null,
+        openProfileMenu: null,
+        profileMenuQuery: '',
+
+        openProfileCombo(field) {
+            this.openProfileMenu = field;
+            this.profileMenuQuery = '';
+        },
+
+        toggleProfileCombo(field) {
+            if (this.openProfileMenu === field) {
+                this.openProfileMenu = null;
+                this.profileMenuQuery = '';
+            } else {
+                this.openProfileMenu = field;
+                this.profileMenuQuery = '';
+            }
+        },
+
+        closeProfileCombo(field = null) {
+            if (!field || this.openProfileMenu === field) {
+                this.openProfileMenu = null;
+                this.profileMenuQuery = '';
+            }
+        },
+
+        onProfileComboInput(field, value) {
+            this.openProfileMenu = field;
+            this.profileMenuQuery = String(value || '');
+        },
+
+        clearProfileCombo(field, inputEl = null) {
+            this.provisionForm[field] = '';
+            this.openProfileMenu = field;
+            this.profileMenuQuery = '';
+            this.provisionPlan = null;
+            if (inputEl) inputEl.focus();
+        },
+
+        filteredOltProfiles(kind, field) {
+            const list = Array.isArray(this.oltProfiles?.[kind]) ? this.oltProfiles[kind] : [];
+            const q = this.openProfileMenu === field ? (this.profileMenuQuery || '').trim().toLowerCase() : '';
+            if (!q) return list;
+            return list.filter(item =>
+                String(item?.name || '').toLowerCase().includes(q)
+                || String(item?.description || '').toLowerCase().includes(q)
+                || String(item?.vlan || '').toLowerCase().includes(q)
+            );
+        },
+
+        selectOltProfile(field, value, item = null) {
+            this.provisionForm[field] = value;
+            if (field === 'wan_profile' && item?.vlan && !this.provisionForm.vlan_id) {
+                this.provisionForm.vlan_id = Number(item.vlan);
+            }
+            if (field === 'mgmt_wan_profile' && item?.vlan) {
+                this.provisionForm.mgmt_vlan_id = Number(item.vlan);
+            }
+            this.openProfileMenu = null;
+            this.profileMenuQuery = '';
+            this.provisionPlan = null;
+        },
 
         unconfiguredItems() {
             const list = [];
@@ -96,6 +157,8 @@ export function provisioningModule() {
             this.clonePickerOpen = false;
             this.cloneQuery = '';
             this.clonedFromLabel = '';
+            this.openProfileMenu = null;
+            this.profileMenuQuery = '';
             this.provisionForm = defaultProvisionForm();
             this.oltProfiles = { onu_types: [], tcont: [], traffic: [], vlan: [], ip: [], warnings: [] };
 

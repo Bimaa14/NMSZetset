@@ -150,9 +150,14 @@
                         <label><span>Deskripsi <small class="muted">(opsional)</small></span>
                             <input x-model="provisionForm.description" maxlength="80" placeholder="Lokasi / kode pelanggan">
                         </label>
-                        <label><span>Tipe ONU di OLT</span>
-                            <input x-model="provisionForm.onu_type" list="olt-onu-types-list" required maxlength="40" placeholder="F609 / F660 / ALL">
-                        </label>
+                        @include('partials.profile-combo', [
+                            'field' => 'onu_type',
+                            'kind' => 'onu_types',
+                            'label' => 'Tipe ONU di OLT',
+                            'placeholder' => 'F609 / F660 / ALL',
+                            'requiredExpr' => 'true',
+                            'maxlength' => 40,
+                        ])
                     </div>
                     <div class="form-grid prov-grid-5" style="margin-top:10px">
                         <label style="grid-column: span 2">Serial Number (SN)
@@ -184,21 +189,35 @@
                     </div>
 
                     <div class="form-grid prov-grid-4">
-                        <label><span>T-CONT Upstream (T-CONT 1)</span>
-                            <input x-model="provisionForm.upstream_profile" list="olt-tcont-list" :required="['bridge','bridge_mgmt','pppoe'].includes(provisionForm.mode)" placeholder="STARBIZ-100 / 1GB">
-                        </label>
-                        <label><span>Traffic Downstream <small class="muted">(opsional)</small></span>
-                            <input x-model="provisionForm.downstream_profile" list="olt-traffic-list" placeholder="Kosong = tanpa limit">
-                        </label>
+                        @include('partials.profile-combo', [
+                            'field' => 'upstream_profile',
+                            'kind' => 'tcont',
+                            'label' => 'T-CONT Upstream (T-CONT 1)',
+                            'placeholder' => 'Pilih atau cari T-CONT…',
+                            'requiredExpr' => "['bridge','bridge_mgmt','pppoe'].includes(provisionForm.mode)",
+                        ])
+                        @include('partials.profile-combo', [
+                            'field' => 'downstream_profile',
+                            'kind' => 'traffic',
+                            'label' => 'Traffic Downstream <small class="muted">(opsional)</small>',
+                            'placeholder' => 'Kosong = tanpa limit',
+                            'allowEmpty' => true,
+                            'emptyLabel' => 'Tanpa limit (kosongkan)',
+                        ])
                         <label><span>VLAN Layanan (CVLAN)</span>
                             <input type="number" x-model.number="provisionForm.vlan_id" min="1" max="4094" :required="['bridge','bridge_mgmt','pppoe'].includes(provisionForm.mode)" placeholder="Contoh: 99 / 350">
                         </label>
                         <label x-show="['bridge','bridge_mgmt'].includes(provisionForm.mode)"><span>SVLAN / QinQ <small class="muted">(opsional)</small></span>
                             <input type="number" x-model.number="provisionForm.svlan_id" min="1" max="4094" placeholder="Kosong = single tag">
                         </label>
-                        <label x-show="provisionForm.mode==='pppoe'"><span>WAN VLAN Profile (OMCI)</span>
-                            <input x-model="provisionForm.wan_profile" list="olt-vlan-list" :required="provisionForm.mode==='pppoe'" placeholder="SIMAYA / STARZONE">
-                        </label>
+                        @include('partials.profile-combo', [
+                            'field' => 'wan_profile',
+                            'kind' => 'vlan',
+                            'label' => 'WAN VLAN Profile (OMCI)',
+                            'placeholder' => 'Pilih WAN VLAN…',
+                            'requiredExpr' => "provisionForm.mode==='pppoe'",
+                            'showExpr' => "provisionForm.mode==='pppoe'",
+                        ])
                     </div>
 
                     {{-- PPPoE Credentials & Router Options --}}
@@ -224,18 +243,31 @@
                             <span><strong>Aktifkan Layanan MGMT (T-CONT 2 + WAN PPPoE MGMT)</strong> — pola corporate/hotel di OLT</span>
                         </label>
                         <div class="form-grid prov-grid-4" x-show="provisionForm.enable_mgmt" style="margin-top:10px">
-                            <label>T-CONT MGMT
-                                <input x-model="provisionForm.mgmt_upstream_profile" list="olt-tcont-list" placeholder="UP-1M">
-                            </label>
-                            <label>Traffic MGMT <span class="muted">(opsional)</span>
-                                <input x-model="provisionForm.mgmt_downstream_profile" list="olt-traffic-list" placeholder="DOWN-1M">
-                            </label>
-                            <label>VLAN MGMT
+                            @include('partials.profile-combo', [
+                                'field' => 'mgmt_upstream_profile',
+                                'kind' => 'tcont',
+                                'label' => 'T-CONT MGMT',
+                                'placeholder' => 'Pilih T-CONT MGMT…',
+                            ])
+                            @include('partials.profile-combo', [
+                                'field' => 'mgmt_downstream_profile',
+                                'kind' => 'traffic',
+                                'label' => 'Traffic MGMT <small class="muted">(opsional)</small>',
+                                'placeholder' => 'DOWN-1M',
+                                'allowEmpty' => true,
+                                'emptyLabel' => 'Tanpa limit (kosongkan)',
+                            ])
+                            <label><span>VLAN MGMT</span>
                                 <input type="number" x-model.number="provisionForm.mgmt_vlan_id" min="1" max="4094" placeholder="88">
                             </label>
-                            <label>WAN VLAN Profile MGMT
-                                <input x-model="provisionForm.mgmt_wan_profile" list="olt-vlan-list" placeholder="MGMT-ONU">
-                            </label>
+                            @include('partials.profile-combo', [
+                                'field' => 'mgmt_wan_profile',
+                                'kind' => 'vlan',
+                                'label' => 'WAN VLAN Profile MGMT',
+                                'placeholder' => 'MGMT-ONU',
+                                'allowEmpty' => true,
+                                'emptyLabel' => 'Tanpa WAN MGMT',
+                            ])
                         </div>
                         <div class="form-grid" x-show="provisionForm.enable_mgmt && provisionForm.mgmt_wan_profile" style="margin-top:10px">
                             <label>Username WAN MGMT <span class="muted">(default = SN ONU)</span>
@@ -376,26 +408,5 @@
             </section>
         </template>
 
-        {{-- Native Datalists Backed by Live OLT Profiles --}}
-        <datalist id="olt-onu-types-list">
-            <template x-for="item in oltProfiles.onu_types" :key="item.name">
-                <option :value="item.name" :label="item.description || item.name"></option>
-            </template>
-        </datalist>
-        <datalist id="olt-tcont-list">
-            <template x-for="item in oltProfiles.tcont" :key="item.name">
-                <option :value="item.name"></option>
-            </template>
-        </datalist>
-        <datalist id="olt-traffic-list">
-            <template x-for="item in oltProfiles.traffic" :key="item.name">
-                <option :value="item.name"></option>
-            </template>
-        </datalist>
-        <datalist id="olt-vlan-list">
-            <template x-for="item in oltProfiles.vlan" :key="item.name">
-                <option :value="item.name"></option>
-            </template>
-        </datalist>
     </div>
 </template>

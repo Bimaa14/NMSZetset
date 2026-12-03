@@ -3371,12 +3371,171 @@ dialog.onu-search-dialog[open] {
 }
 .prov-grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    align-items: end;
 }
 .prov-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    align-items: end;
 }
 .prov-grid-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: end;
+}
+.prov-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.prov-field-label {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.prov-combo {
+    position: relative;
+    width: 100%;
+}
+.prov-combo.is-open {
+    z-index: 60;
+}
+.prov-combo-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.prov-combo-input {
+    width: 100%;
+    padding-right: 52px !important;
+}
+.prov-combo-clear,
+.prov-combo-toggle {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    border-radius: 4px;
+}
+.prov-combo-clear {
+    right: 28px;
+    width: 20px;
+    height: 20px;
+    font-size: 15px;
+    line-height: 1;
+}
+.prov-combo-toggle {
+    right: 6px;
+    width: 22px;
+    height: 22px;
+}
+.prov-combo-toggle svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 140ms ease;
+}
+.prov-combo.is-open .prov-combo-toggle svg {
+    transform: rotate(180deg);
+}
+.prov-combo-clear:hover,
+.prov-combo-toggle:hover {
+    color: var(--text);
+    background: var(--panel-hover);
+}
+.prov-combo-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    width: max(100%, 240px);
+    max-width: min(360px, 85vw);
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 70;
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.prov-grid-3 > .prov-field:last-child .prov-combo-menu,
+.prov-grid-4 > .prov-field:last-child .prov-combo-menu {
+    left: auto;
+    right: 0;
+}
+.prov-combo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px 6px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10.5px;
+    font-weight: 550;
+    color: var(--muted);
+    position: sticky;
+    top: -4px;
+    background: var(--panel);
+    z-index: 1;
+}
+.prov-combo-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+.prov-combo-option:hover {
+    background: var(--panel-hover);
+}
+.prov-combo-option.is-selected {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+.prov-combo-option.is-empty-opt {
+    color: var(--muted);
+    font-style: italic;
+}
+.prov-combo-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.prov-combo-sub {
+    font-size: 10.5px;
+    flex-shrink: 0;
+}
+.prov-combo-empty {
+    padding: 10px 9px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.45;
 }
 .prov-subblock {
     padding-top: 12px;
