@@ -89,7 +89,7 @@
     "src": "resources/fonts/ibm-plex-sans-latin.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-CJeOK1V_.js",
+    "file": "assets/app-Btq9lS2-.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -116,7 +116,7 @@
     ]
   },
   "resources/js/traffic-chart.js": {
-    "file": "assets/traffic-chart-D8VhfW65.js",
+    "file": "assets/traffic-chart-CMqE0IoJ.js",
     "name": "traffic-chart",
     "src": "resources/js/traffic-chart.js",
     "isDynamicEntry": true,

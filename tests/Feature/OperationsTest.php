@@ -153,14 +153,50 @@ class OperationsTest extends TestCase
     {
         $owner=$this->user();
         for($i=0;$i<25;$i++) AuditLog::create(['tenant_id'=>$owner->tenant_id,'actor_type'=>'User','actor_id'=>$owner->id,'action'=>'tag.create','target'=>'Tag-'.$i,'created_at'=>now(),'ip_address'=>'127.0.0.1']);
+        // System polling logs, read-only probes, and seed entries must never clutter the user audit feed.
+        AuditLog::create(['tenant_id'=>$owner->tenant_id,'actor_type'=>'System','actor_id'=>0,'action'=>'olt.traffic.completed','target'=>'OLT-1','created_at'=>now(),'ip_address'=>'127.0.0.1']);
+        AuditLog::create(['tenant_id'=>$owner->tenant_id,'actor_type'=>'User','actor_id'=>$owner->id,'action'=>'seed','target'=>'Data demo awal','created_at'=>now(),'ip_address'=>'127.0.0.1']);
+        AuditLog::create(['tenant_id'=>$owner->tenant_id,'actor_type'=>'User','actor_id'=>$owner->id,'action'=>'olt.read.view','target'=>'OLT-1','created_at'=>now(),'ip_address'=>'127.0.0.1']);
         $other=User::where('email','owner@nusantara.test')->firstOrFail();
         AuditLog::create(['tenant_id'=>$other->tenant_id,'actor_type'=>'User','actor_id'=>$other->id,'action'=>'tag.create','target'=>'Private event','created_at'=>now()]);
         $response=$this->actingAs($owner)->getJson('/audit?action=tag.create')->assertOk()->assertJsonPath('total',25)->assertJsonCount(20,'data')->assertJsonPath('data.0.actor_name',$owner->name);
         $this->assertStringNotContainsString('Private event',$response->getContent());
+        $all=$this->getJson('/audit')->assertOk()->assertJsonPath('total',25);
+        $this->assertStringNotContainsString('olt.traffic.completed',$all->getContent());
+        $this->assertStringNotContainsString('Data demo awal',$all->getContent());
+        $this->assertStringNotContainsString('olt.read.view',$all->getContent());
+        AuditLog::create(['tenant_id'=>$owner->tenant_id,'actor_type'=>'User','actor_id'=>$owner->id,'action'=>'onu.reboot.real','target'=>'ONU-A','created_at'=>now(),'ip_address'=>'10.0.0.2']);
+        $this->getJson('/audit?action=onu.reboot.real,onu.reboot.demo')->assertOk()->assertJsonPath('total',1)->assertJsonPath('data.0.target','ONU-A');
         $this->getJson('/audit?action=tag.create&page=2')->assertJsonCount(5,'data');
         $this->getJson('/audit?q=Tag-24')->assertJsonPath('total',1);
         $this->getJson('/audit?from=2026-10-20&to=2026-10-01')->assertUnprocessable();
         $this->actingAs($this->user('noc'))->getJson('/audit')->assertForbidden();
+    }
+
+    public function test_background_system_polling_does_not_write_to_audit_logs(): void
+    {
+        $this->demo();
+        $olt=$this->olt();
+        $olt->update(['connection_mode'=>'real','monitoring_enabled'=>true]);
+        $service=app(\App\Services\Olt\OltOperationService::class);
+        $systemOp=$service->enqueue($olt,'traffic');
+        $invOp=$service->enqueue($olt,'inventory',$this->user('noc'),'192.168.10.5');
+        $syncOp=$service->enqueue($olt,'sync',$this->user('noc'),'192.168.10.5');
+
+        $this->mock(\App\Services\Olt\RealOltOperations::class, function ($mock) {
+            $mock->shouldReceive('poll')->andReturn([]);
+        });
+
+        app()->call([new \App\Jobs\PollOlt($systemOp->id),'handle']);
+        app()->call([new \App\Jobs\PollOlt($invOp->id),'handle']);
+        // Complete the remaining queued sync stages (inventory -> names -> optics)
+        app()->call([new \App\Jobs\PollOlt($syncOp->id,'inventory'),'handle']);
+        app()->call([new \App\Jobs\PollOlt($syncOp->id,'names'),'handle']);
+        app()->call([new \App\Jobs\PollOlt($syncOp->id,'optics'),'handle']);
+
+        $this->assertDatabaseMissing('audit_logs',['olt_id'=>$olt->id,'actor_type'=>'System']);
+        $this->assertDatabaseMissing('audit_logs',['olt_id'=>$olt->id,'action'=>'olt.inventory.completed']);
+        $this->assertDatabaseHas('audit_logs',['olt_id'=>$olt->id,'actor_type'=>'User','action'=>'olt.sync.completed']);
     }
 
     public function test_cli_remains_a_simulator_and_does_not_execute_shell_commands(): void

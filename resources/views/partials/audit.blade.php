@@ -2,7 +2,7 @@
     <div class="page-heading ws-page-heading">
         <div>
             <h1>Log Audit Aktivitas</h1>
-            <p class="muted">Riwayat aktivitas workspace, termasuk perubahan perangkat, reboot ONU, Tag, dan Staf. Waktu dalam WIB.</p>
+            <p class="muted">Riwayat aktivitas pengguna (reboot ONU, tambah/hapus OLT &amp; ONU, ubah konfigurasi, Tag, dan Staf). Waktu dalam WIB.</p>
         </div>
         <div class="power-page-actions">
             <span class="lan-badge" aria-live="polite" x-text="auditLoading?'Memuat aktivitas…':audit.total+' aktivitas ditemukan'"></span>
@@ -26,7 +26,7 @@
             <label class="compact-field">Aksi
                 <select x-model="auditAction" @change="loadAudit()" aria-label="Filter aksi audit">
                     <option value="">Semua aksi</option>
-                    <template x-for="action in [['olt.create','Tambah OLT'],['olt.update','Edit OLT'],['olt.delete','Hapus OLT'],['olt.sync.real','Sinkron OLT (Fisik)'],['olt.sync.demo','Sinkron OLT (Simulasi)'],['olt.sync.failed','Sinkron OLT Gagal'],['olt.cli.real','Web CLI OLT (Fisik)'],['olt.cli.demo','Web CLI OLT (Simulasi)'],['olt.cli.failed','Web CLI OLT Gagal'],['olt.read.view','Lihat Detail OLT'],['olt.read.ports','Lihat Port OLT'],['olt.read.failed','Baca Data OLT Gagal'],['olt.connection.test','Uji Koneksi OLT'],['olt.connection.failed','Uji Koneksi OLT Gagal'],['onu.reboot.real','Reboot ONU (Fisik)'],['onu.reboot.reboot_uncertain','Reboot ONU (Status Belum Pasti)'],['onu.reboot.demo','Reboot ONU (Simulasi)'],['onu.tags.update','Ubah Tag ONU'],['tag.create','Buat Tag'],['tag.update','Edit Tag'],['tag.delete','Hapus Tag'],['staff.create','Tambah Staf'],['staff.update','Edit Staf'],['staff.delete','Hapus Staf'],['seed','Inisialisasi Data']]" :key="action[0]">
+                    <template x-for="action in auditActionOptions" :key="action[0]">
                         <option :value="action[0]" x-text="action[1]"></option>
                     </template>
                 </select>
@@ -57,9 +57,9 @@
                         <td x-text="dateTime(log.created_at)"></td>
                         <td>
                             <strong x-text="log.actor_name || ('Akun #' + log.actor_id)"></strong>
-                            <small x-text="log.actor_type === 'User' ? 'Pengguna' : (log.actor_type || 'Sistem')"></small>
+                            <small x-text="log.actor_type === 'User' ? 'Pengguna' : (log.actor_type === 'API_Token' ? 'Token API' : (log.actor_type || 'Sistem'))"></small>
                         </td>
-                        <td><span class="tag" :title="log.action" x-text="({'olt.create':'Tambah OLT','olt.update':'Edit OLT','olt.delete':'Hapus OLT','olt.sync.real':'Sinkron OLT (Fisik)','olt.sync.demo':'Sinkron OLT (Simulasi)','olt.sync.failed':'Sinkron OLT Gagal','olt.cli.real':'Web CLI OLT (Fisik)','olt.cli.demo':'Web CLI OLT (Simulasi)','olt.cli.failed':'Web CLI OLT Gagal','olt.read.view':'Lihat Detail OLT','olt.read.ports':'Lihat Port OLT','olt.read.failed':'Baca Data OLT Gagal','olt.connection.test':'Uji Koneksi OLT','olt.connection.failed':'Uji Koneksi OLT Gagal','onu.reboot.real':'Reboot ONU (Fisik)','onu.reboot.reboot_uncertain':'Reboot ONU (Belum Pasti)','onu.reboot.demo':'Reboot ONU (Simulasi)','onu.tags.update':'Ubah Tag ONU','tag.create':'Buat Tag','tag.update':'Edit Tag','tag.delete':'Hapus Tag','staff.create':'Tambah Staf','staff.update':'Edit Staf','staff.delete':'Hapus Staf','seed':'Inisialisasi Data'})[log.action] || log.action"></span></td>
+                        <td><span class="tag" :title="log.action" x-text="auditActionLabel(log.action)"></span></td>
                         <td x-text="log.target"></td>
                         <td class="mono" x-text="log.ip_address"></td>
                     </tr>

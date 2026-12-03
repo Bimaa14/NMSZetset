@@ -45,6 +45,67 @@ export function workspaceModules(){return {
     powerTemplateTokens:['{nama}','{kategori}','{KATEGORI}','{area}','{ip}','{onu}','{sn}','{olt}','{port}','{state}','{status}','{alasan}','{latency}','{durasi}','{waktu}'],
     ftth:{nodes:[],assignments:[]},nodeForm:null,mapOlt:'all',assignmentForm:{node_id:'',onu_id:'',port_number:1},
     pageFromHash(hash){return ({'#monitoring-onu':'power','#listrik':'power','#grup-pelanggan':'groups','#whatsapp':'whatsapp','#telegram':'telegram','#profil':'profile','#api':'api','#profil-layanan':'profiles','#tags':'tags','#staff':'staff','#audit':'audit'})[hash]||'dashboard';},
+    auditActionOptions:[
+        ['onu.reboot.real,onu.reboot.demo,onu.reboot.reboot_uncertain','Reboot ONU'],
+        ['onu.provision.applied,onu.provision.failed','Tambah / Regist ONU'],
+        ['onu.delete.applied,onu.delete.failed','Hapus ONU'],
+        ['onu.rename.applied,onu.rename.failed','Ubah Nama ONU'],
+        ['onu.admin.applied,onu.admin.failed','Ubah Status Admin ONU'],
+        ['onu.tags.update','Ubah Tag ONU'],
+        ['onu.location.update','Ubah Lokasi ONU'],
+        ['olt.create','Tambah OLT'],
+        ['olt.update','Edit OLT'],
+        ['olt.delete','Hapus OLT'],
+        ['olt.sync.real,olt.sync.demo,olt.sync.completed,olt.sync.partial,olt.sync.failed','Sinkron OLT'],
+        ['olt.cli.real,olt.cli.demo,olt.cli.failed','Web CLI OLT'],
+        ['olt.backup.completed,olt.backup.failed,olt.backup.download','Backup OLT'],
+        ['olt.monitoring.update','Ubah Monitoring OLT'],
+        ['olt.connection.test,olt.connection.failed','Uji Koneksi OLT'],
+        ['service_profile.save,service_profile.archive','Profil Layanan'],
+        ['staff.create,staff.update,staff.delete','Kelola Staf'],
+        ['tag.create,tag.update,tag.delete','Kelola Tag'],
+        ['customer_group.create,customer_group.update,customer_group.delete','Grup Pelanggan'],
+        ['power.create,power.update,power.delete,power_group.create,power_group.update,power_group.delete,power.settings.update,power.notification.test','Monitoring ONU'],
+        ['ftth.node.create,ftth.node.update,ftth.node.delete,ftth.onu.assign,ftth.onu.detach','Peta FTTH / ODP'],
+        ['notification.settings.update,notification.test.whatsapp,notification.test.telegram','Notifikasi WA / Telegram'],
+        ['api.token.create,api.token.revoke','Token Open API'],
+        ['profile.update','Edit Profil Akun'],
+    ],
+    auditActionLabel(action){
+        const map={
+            'olt.create':'Tambah OLT','olt.update':'Edit OLT','olt.delete':'Hapus OLT',
+            'olt.sync.real':'Sinkron OLT (Fisik)','olt.sync.demo':'Sinkron OLT (Simulasi)','olt.sync.completed':'Sinkron OLT Selesai','olt.sync.partial':'Sinkron OLT Parsial','olt.sync.failed':'Sinkron OLT Gagal',
+            'olt.cli.real':'Web CLI OLT','olt.cli.demo':'Web CLI (Simulasi)','olt.cli.failed':'Web CLI OLT Gagal',
+            'olt.backup.completed':'Backup OLT Selesai','olt.backup.partial':'Backup OLT Parsial','olt.backup.failed':'Backup OLT Gagal','olt.backup.download':'Unduh Backup OLT',
+            'olt.monitoring.update':'Ubah Monitoring OLT','olt.operation.cancel':'Batalkan Antrean OLT',
+            'olt.connection.test':'Uji Koneksi OLT','olt.connection.failed':'Uji Koneksi OLT Gagal',
+            'onu.reboot.real':'Reboot ONU','onu.reboot.demo':'Reboot ONU (Simulasi)','onu.reboot.reboot_uncertain':'Reboot ONU (Belum Pasti)',
+            'onu.provision.applied':'Tambah / Regist ONU','onu.provision.failed':'Tambah ONU Gagal',
+            'onu.delete.applied':'Hapus ONU','onu.delete.failed':'Hapus ONU Gagal',
+            'onu.rename.applied':'Ubah Nama ONU','onu.rename.failed':'Ubah Nama ONU Gagal',
+            'onu.admin.applied':'Ubah Admin ONU','onu.admin.failed':'Ubah Admin ONU Gagal',
+            'onu.tags.update':'Ubah Tag ONU','onu.location.update':'Ubah Lokasi ONU','onu.secret.view':'Lihat Password ONU',
+            'service_profile.save':'Simpan Profil Layanan','service_profile.archive':'Arsipkan Profil Layanan',
+            'tag.create':'Buat Tag','tag.update':'Edit Tag','tag.delete':'Hapus Tag',
+            'customer_group.create':'Buat Grup Pelanggan','customer_group.update':'Edit Grup Pelanggan','customer_group.delete':'Hapus Grup Pelanggan',
+            'staff.create':'Tambah Staf','staff.update':'Edit Staf','staff.delete':'Hapus Staf',
+            'power_group.create':'Buat Grup Monitoring','power_group.update':'Edit Grup Monitoring','power_group.delete':'Hapus Grup Monitoring',
+            'power.create':'Tambah Target Monitoring','power.update':'Edit Target Monitoring','power.delete':'Hapus Target Monitoring',
+            'power.settings.update':'Pengaturan Alert Monitoring','power.notification.test':'Tes Alert Monitoring',
+            'ftth.node.create':'Tambah ODP/Node FTTH','ftth.node.update':'Edit ODP/Node FTTH','ftth.node.delete':'Hapus ODP/Node FTTH','ftth.onu.assign':'Hubungkan ONU ke ODP','ftth.onu.detach':'Lepas ONU dari ODP',
+            'notification.settings.update':'Simpan Pengaturan Notifikasi','notification.test.whatsapp':'Tes Kirim WhatsApp','notification.test.telegram':'Tes Kirim Telegram',
+            'api.token.create':'Buat Token API','api.token.revoke':'Cabut Token API',
+            'profile.update':'Edit Profil Akun',
+        };
+        if(map[action])return map[action];
+        const mTool=String(action||'').match(/^onu\.(?:tool|detail)\.([a-z0-9_]+)\.(applied|failed|uncertain)$/);
+        if(mTool){
+            const kinds={tcont:'T-CONT ONU',gem:'GEM Port ONU',service:'Service Port ONU',ports:'Port LAN/WiFi ONU',onu_service:'Service ONU',wan:'WAN PPPoE/IP ONU',tr069:'TR-069 ONU',remote:'Remote Web ONU',wifi:'WiFi ONU',ethernet:'Port LAN ONU',factory:'Factory Reset ONU',description:'Deskripsi ONU'};
+            const suffixes={applied:'',failed:' Gagal',uncertain:' (Belum Pasti)'};
+            return 'Ubah '+(kinds[mTool[1]]||mTool[1].toUpperCase())+(suffixes[mTool[2]]||'');
+        }
+        return action;
+    },
     pageLabel(){if(this.activePage==='olt-pon')return this.selected?this.selected.name:'Detail PON';return ({dashboard:'Overview',power:'Monitoring ONU',groups:'Grup Pelanggan',whatsapp:'WhatsApp',telegram:'Telegram',profile:'Profil Anda',api:'Open API',profiles:'Profil Layanan',tags:'Tag Pelanggan',staff:'Staf Workspace',audit:'Log Audit'})[this.activePage]||'Overview';},
     showPage(page){
         const hashes={dashboard:'',power:'#monitoring-onu',groups:'#grup-pelanggan',whatsapp:'#whatsapp',telegram:'#telegram',profile:'#profil',api:'#api',profiles:'#profil-layanan',tags:'#tags',staff:'#staff',audit:'#audit'};

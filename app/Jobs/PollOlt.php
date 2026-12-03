@@ -55,7 +55,9 @@ class PollOlt implements ShouldQueue {
         \Illuminate\Support\Facades\DB::transaction(function()use($op,$status,$error){
         \App\Models\Olt::whereKey($op->olt_id)->lockForUpdate()->firstOrFail();
         $op->update(['status'=>$status,'active_olt_id'=>null,'completed_at'=>now(),'heartbeat_at'=>now(),'progress'=>$status==='failed'?$op->progress:100,'error'=>$error,'warnings'=>$op->warnings??[],'current_step'=>$error??($status==='partial'?'Selesai dengan catatan':'Selesai')]);
-        AuditLog::create(['tenant_id'=>$op->tenant_id,'actor_type'=>$op->actor_type,'actor_id'=>$op->actor_id??0,'olt_id'=>$op->olt_id,'action'=>'olt.'.$op->kind.'.'.$status,'target'=>$op->olt?->name??'OLT','ip_address'=>$op->ip_address??'127.0.0.1','created_at'=>now()]);
+        if($op->actor_type!=='System'&&in_array($op->kind,['sync','backup'],true)){
+            AuditLog::create(['tenant_id'=>$op->tenant_id,'actor_type'=>$op->actor_type,'actor_id'=>$op->actor_id??0,'olt_id'=>$op->olt_id,'action'=>'olt.'.$op->kind.'.'.$status,'target'=>$op->olt?->name??'OLT','ip_address'=>$op->ip_address??'127.0.0.1','created_at'=>now()]);
+        }
         app(\App\Services\Olt\OltOperationService::class)->activateNext($op->olt);
         });
     }
